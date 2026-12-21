@@ -9,12 +9,12 @@ const scripts = [];
 const shell = read('index.html')
   .replace('<link rel="stylesheet" href="style.css">', () => '<style>\n'+read('style.css')+'\n</style>')
   .replace(/<script src="([a-z]+\.js)" defer><\/script>\n/g, (_, name) => {
-    const source = read(name);
+    const source = read(name).replace(/ · <a href="\.\.\/maps\/season-vii-map-full\.png"[^>]*>[^<]*<\/a>/, '');
     if (/<\/script/i.test(source)) throw Error('Unexpected closing script in '+name);
     scripts.push(source);
     return '';
   });
-if (scripts.length!==4 || /\b(?:src|href)="(?!https:)/.test(shell)) throw Error('Check offline assets.');
+if (scripts.length!==6 || /\b(?:src|href)="(?!https:)/.test(shell)) throw Error('Check offline assets.');
 new Script(scripts.join('\n'));
 const result = shell.replace('</body>', () => scripts.map(js=>'<script>\n'+js+'\n</script>\n').join('')+'</body>');
 const pages = process.argv.includes('--pages');
@@ -36,6 +36,7 @@ function buildLogin(html) {
   new Script(script);
   const page=read('signin.html')
     .replace('__SEALED_PLANNER__',()=>JSON.stringify(bundle))
+    .replace('__LANGUAGE_SCRIPT__',()=>read('language.js'))
     .replace('__SIGNIN_SCRIPT__',()=>script);
   if(page.includes(password)||!page.includes(bundle.ciphertext))throw Error('Refusing to publish an invalid login page.');
   return page;

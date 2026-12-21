@@ -16,37 +16,59 @@ function configureLogin(){
   const form=el('signin'), screen=document.querySelector('main'), enter=el('enter');
   const user=el('username'), password=el('password'), status=el('status'), reveal=el('reveal');
   const bundle=JSON.parse(el('sealed').textContent);
-  let frame=null, attempt=0;
+  let frame=null, attempt=0, errorKey='';
+  const tr=Locale.text;
+  function error(key){
+    errorKey=key;
+    status.textContent=key?tr(key):'';
+  }
+  function refresh(){
+    document.title=frame?tr('appTitle'):tr('signIn')+' · '+tr('loginTitle');
+    showPassword(password.type==='text');
+    error(errorKey);
+    if(frame){
+      frame.title=tr('appTitle');
+      const out=frame.contentDocument.querySelector('#signout');
+      if(out){out.title=tr('signOut');out.setAttribute('aria-label',out.title)}
+    }
+  }
+  const translate=Locale.mount(refresh);
+  refresh();
   function showPassword(show){
     password.type=show?'text':'password';
     reveal.setAttribute('aria-pressed',String(show));
-    reveal.setAttribute('aria-label',show?'Hide password':'Show password');
+    reveal.setAttribute('aria-label',tr(show?'hidePassword':'showPassword'));
   }
   reveal.onclick=()=>showPassword(password.type==='password');
-  form.oninput=()=>{status.textContent=''};
+  form.oninput=()=>{error('')};
   function reset(){
     attempt++;
     frame?.remove();
     frame=null;
     screen.hidden=false;
-    document.title='Sign in · C0N Route planner';
+    refresh();
     user.value=password.value='';
     showPassword(false);
-    status.textContent='';
+    error('');
     enter.disabled=false;
   }
   function openPlanner(html){
     const planner=document.createElement('iframe');
-    planner.title='C0N and 9q6 route planner';
+    planner.title=tr('appTitle');
+    planner.dataset.plannerLanguage=Locale.current;
+    planner.addEventListener('planner-language',()=>{
+      Locale.set(planner.dataset.plannerLanguage);
+      translate();refresh();
+    });
     planner.srcdoc=html;
     planner.addEventListener('load',()=>{
       if(frame!==planner)return;
       const page=planner.contentDocument;
       const tools=page.querySelector('.actions');
-      if(!tools){reset();status.textContent='Could not open this plan. Reload and try again.';return}
+      if(!tools){reset();error('openError');return}
       const out=page.createElement('button');
-      out.type='button';out.title='Sign out';out.className='icon';
-      out.setAttribute('aria-label','Sign out');
+      out.id='signout';out.type='button';out.title=tr('signOut');out.className='icon';
+      out.setAttribute('aria-label',out.title);
       out.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/></svg>';
       out.onclick=()=>{reset();user.focus()};
       tools.append(out);
@@ -57,7 +79,7 @@ function configureLogin(){
     });
     frame=planner;
     screen.hidden=true;
-    document.title='C0N · Season 7 route planner';
+    document.title=tr('appTitle');
     document.body.append(planner);
   }
   form.onsubmit=async event=>{
@@ -65,7 +87,7 @@ function configureLogin(){
     if(enter.disabled || frame)return;
     const current=++attempt;
     enter.disabled=true;
-    status.textContent='';
+    error('');
     try{
       const html=await unlock(bundle,user.value,password.value);
       if(current!==attempt)return;
@@ -75,7 +97,7 @@ function configureLogin(){
     }catch{
       if(current!==attempt)return;
       password.value='';
-      status.textContent='Username or password incorrect. Please try again.';
+      error('loginError');
       password.focus();
     }finally{
       if(current===attempt)enter.disabled=false;
@@ -84,7 +106,7 @@ function configureLogin(){
   window.addEventListener('pagehide',reset);
   if(!window.crypto?.subtle){
     enter.disabled=true;
-    status.textContent='Use a modern browser and open the HTTPS link to sign in.';
+    error('httpsError');
   }
 }
 if(typeof module!=='undefined')module.exports={unlock};

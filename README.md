@@ -8,6 +8,8 @@ Ask a C0N or 9q6 officer for the shared login. Select the exit icon beside **Pla
 
 **Access scope.** The browser checks the shared login locally. It discourages casual visitors. The app source and opening routes are public. Keep sensitive information out of this repository.
 
+Use the globe on the sign-in page or in the planner header to choose **English**, **日本語**, **简体中文** or **繁體中文**. The browser remembers your selection. PNG maps use the selected language. Saved JSON plans work across all four languages.
+
 ## Try a route
 
 1. Select **C0N** or **9q6**. Pick a highlighted city or stronghold to extend that alliance's route. Select a numbered stop to delay it or trim the route.

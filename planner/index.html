@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#112e2b">
-<title>C0N · Season 7 route planner</title>
+<title data-msg="appTitle">C0N · Season 7 route planner</title>
 <link rel="stylesheet" href="style.css">
+<script src="language.js" defer></script>
+<script src="messages.js" defer></script>
 <script src="geography.js" defer></script>
 <script src="model.js" defer></script>
 <script src="atlas.js" defer></script>
@@ -15,50 +17,51 @@
 <header>
   <div class="identity">
     <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#d9b677" d="M24 1 45 13v21L24 47 3 34V13z"/><path fill="#112e2b" d="M24 5 42 15v17L24 43 6 32V15Z"/><path d="m11 30 13-20 13 20-13-7z" fill="#f5d89e"/><path d="m13 33 11-6 11 6-11 5z" fill="#d3a35d"/></svg>
-    <div><h1>C0N <span>Route planner</span></h1><div class="meta">WARZONE 823 &nbsp; / &nbsp; SEASON 7</div></div>
+    <div><h1>C0N <span data-msg="planner">Route planner</span></h1><div class="meta" data-msg="zone">WARZONE 823 &nbsp; / &nbsp; SEASON 7</div></div>
   </div>
-  <nav aria-label="Route plan"><button id="north">North opening</button><button id="south">South backup</button></nav>
+  <nav data-aria="planAria" aria-label="Route plan"><button id="north"><span data-msg="north">North opening</span></button><button id="south"><span data-msg="south">South backup</span></button></nav>
   <div class="actions">
     <span id="saved" role="status"></span>
-    <button class="icon" id="undo" title="Undo (⌘Z)" aria-label="Undo" data-i="undo"></button>
-    <button class="icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo" data-i="redo"></button>
-    <button id="transfer" data-i="download">Plan files</button>
+    <label class="language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/><path d="M3 12h18"/></svg><select id="language" aria-label="Language"></select></label>
+    <button class="icon" id="undo" data-aria="undo" data-title="undoTitle" title="Undo (⌘Z)" aria-label="Undo" data-i="undo"></button>
+    <button class="icon" id="redo" data-aria="redo" data-title="redoTitle" title="Redo (⇧⌘Z)" aria-label="Redo" data-i="redo"></button>
+    <button id="transfer" data-aria="files" data-title="files" data-i="download"><span data-msg="files">Plan files</span></button>
   </div>
 </header>
 <main>
-  <section id="workspace" aria-label="Interactive season map">
+  <section id="workspace" data-aria="mapAria" aria-label="Interactive season map">
     <div id="maptools">
-      <div class="teams" aria-label="Editing alliance">
+      <div class="teams" data-aria="teamsAria" aria-label="Editing alliance">
         <button id="team0"><i></i>C0N</button>
         <button id="team1"><i></i>9q6</button>
       </div>
       <span id="hint"></span>
-      <button id="compare" data-i="compare">Compare cities</button>
-      <button id="guide" class="icon" data-i="help" title="Map key and editing help" aria-label="Map help"></button>
+      <button id="compare" data-i="compare"><span data-msg="compare">Compare cities</span></button>
+      <button id="guide" data-aria="help" data-title="help" class="icon" data-i="help" title="Map key and editing help" aria-label="Map help"></button>
     </div>
-    <div id="viewport" aria-label="Pan by dragging. Zoom with the wheel or the controls.">
+    <div id="viewport" data-aria="pan" aria-label="Pan by dragging. Zoom with the wheel or the controls.">
       <div id="scene"></div>
       <div class="compass" aria-hidden="true">N<svg viewBox="0 0 60 60"><g stroke="currentColor" fill="none"><circle cx="30" cy="30" r="20"/><circle cx="30" cy="30" r="25" stroke-dasharray="1 4.24"/><path fill="currentColor" d="M30 1 36 31 30 27 24 31Z"/><path d="M2 30 25 33 30 58 35 33 58 30 35 26 30 1 25 26Z"/></g></svg></div>
-      <div id="zoom"><button data-i="plus" id="in" title="Zoom in" aria-label="Zoom in"></button><button data-i="minus" id="out" title="Zoom out" aria-label="Zoom out"></button><button data-i="fit" id="fit" title="Fit whole map" aria-label="Fit whole map"></button><button data-i="focus" id="focus" title="Focus both routes" aria-label="Focus routes"></button></div>
+      <div id="zoom"><button data-i="plus" id="in" data-aria="zoomIn" data-title="zoomIn" title="Zoom in" aria-label="Zoom in"></button><button data-i="minus" id="out" data-aria="zoomOut" data-title="zoomOut" title="Zoom out" aria-label="Zoom out"></button><button data-i="fit" id="fit" data-aria="fit" data-title="fit" title="Fit whole map" aria-label="Fit whole map"></button><button data-i="focus" id="focus" data-aria="focus" data-title="focus" title="Focus both routes" aria-label="Focus routes"></button></div>
       <div id="tip" hidden></div>
       <div id="message" hidden role="status"></div>
     </div>
-    <div class="mapfoot"><span><i class="fort">2</i>Stronghold</span><span><i class="city"></i>City</span><span><i class="temple"></i>Temple</span><span class="desktop"><i class="next"></i>Available</span><button data-i="reset" id="restore">Restore preset</button></div>
+    <div class="mapfoot"><span><i class="fort">2</i><span data-msg="S">Stronghold</span></span><span><i class="city"></i><span data-msg="C">City</span></span><span><i class="temple"></i><span data-msg="temple">Temple</span></span><span class="desktop"><i class="next"></i><span data-msg="available">Available</span></span><button data-i="reset" id="restore" data-aria="restore" data-title="restore"><span data-msg="restore">Restore preset</span></button></div>
   </section>
   <aside>
     <div id="outlook">
-      <div class="row"><h2 id="title">C0N forecast</h2><button data-i="tune" class="outline" id="settings">Assumptions</button></div>
+      <div class="row"><h2 id="title">C0N forecast</h2><button data-i="tune" class="outline" id="settings"><span data-msg="settings">Assumptions</span></button></div>
       <div id="metrics" aria-live="polite"></div>
       <div id="plot"></div>
       <div id="margins"></div>
     </div>
     <section id="itinerary">
-      <div class="row"><h2>Capture order <span class="sub">Server time</span></h2><button id="clear" data-i="trash">Clear route</button></div>
-      <div class="capacity"><div id="counts" aria-live="polite"></div><button id="rules" data-i="help">Game rules</button></div>
+      <div class="row"><h2><span data-msg="order">Capture order</span> <span class="sub" data-msg="server">Server time</span></h2><button id="clear" data-i="trash"><span data-msg="clear">Clear route</span></button></div>
+      <div class="capacity"><div id="counts" aria-live="polite"></div><button id="rules" data-i="help"><span data-msg="rules">Game rules</span></button></div>
       <div id="stops"></div>
     </section>
   </aside>
 </main>
-<dialog id="modal"><div class="row"><h2 id="mtitle"></h2><button class="icon" id="close" data-i="close" aria-label="Close"></button></div><div id="mbody"></div></dialog>
+<dialog id="modal"><div class="row"><h2 id="mtitle"></h2><button class="icon" id="close" data-aria="close" data-i="close" aria-label="Close"></button></div><div id="mbody"></div></dialog>
 <input id="import" type="file" accept=".json,application/json" hidden>
 </body></html>

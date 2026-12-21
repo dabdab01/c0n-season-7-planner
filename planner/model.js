@@ -1,23 +1,23 @@
 /* All times are elapsed server hours since the start of 21 Dec 2026. */
-const Planner = (function (geo) {
+const Planner = (function (geo,tr) {
   const teams = ['C0N', '9q6'];
   const days = 49;
   // Season 7 > Alliance City. Each alliance has two independent quotas.
   const limits = {
-    C:{held:8, daily:2, plural:'cities', action:'city war declarations'},
-    S:{held:8, daily:2, plural:'strongholds', action:'Digging Stronghold captures'}
+    C:{held:8, daily:2, get plural(){return tr('cities')}},
+    S:{held:8, daily:2, get plural(){return tr('strongholds')}}
   };
   const unlock = [0, 3, 6, 10, 13, 17, 20];
   const center = [0,15,45,90,150,225,315,425,555,705,905,1115,1335,1565,1805,2055,2315,2585,2865,3165].map(n => n * 1000);
   const battles = [24,27,31,34,38,41,45,48];
   const nodes = new Map();
-  const names = {S:'Stronghold', C:'City', M:'Trade post', X:'Console', P:'Capitol'};
+
   // The source numbers columns right to left in units of half a site.
   geo.rows.forEach((row,y) => row.split(' ').forEach((code,i) => {
     const x = i*2 + y%2, id = (y*2)+'-'+(48-x*2);
     const k = code[0], level = +code[1];
     nodes.set(id,{id,x,y,k,level,ref:String.fromCharCode(65+x)+(y+1),
-      name:k==='T'?geo.temples[level-1]:names[k]});
+      get name(){return tr(k==='T'?'T'+level:k)}});
   }));
 
   function preset(name) {
@@ -41,26 +41,22 @@ const Planner = (function (geo) {
   }
   function limitIssue(t,k) {
     const {held,plural}=limits[k], other=limits[k==='C'?'S':'C'];
-    return {code:'full',title:names[k]+' limit reached',
-      message:teams[t]+' has '+held+'/'+held+' '+plural+' planned. Each alliance can hold up to '+held+' '+plural+' at once.',
-      hint:'The '+other.held+' slots for '+other.plural+' are separate. Waiting for reset won’t free a slot.'};
+    return {code:'full',title:tr('title'+k),
+      message:tr('capacity',teams[t],held,plural),hint:tr('separate',other.held,other.plural)};
   }
   function issue(routes,t,id) {
     const n=nodes.get(id), own=routes[t];
-    if (!n) return {code:'unknown',title:'Unknown tile',message:'This tile is missing from the Season 7 map.'};
-    if (!limits[n.k]) return {code:'landmark',title:'Map landmark',
-      message:'Choose a city or stronghold for this route.',
-      hint:n.k==='T'?'Temples use the separate Temple Conquest event.':'The planner shows this landmark for navigation only.'};
-    if (routes[1-t].some(s=>s.id===id)) return {code:'partner',title:'Tile already reserved',
-      message:teams[1-t]+' already uses '+n.ref+' in this plan. Only one alliance can hold a tile at a time.',
-      hint:'Choose a different tile or edit the other alliance’s route first.'};
-    if (own.some(s=>s.id===id)) return {code:'duplicate',title:'Repeated stop',message:n.ref+' is already on this route. Each tile takes one slot.'};
-    if (!own.length && (n.k!=='S'||n.level!==1)) return {code:'start',title:'Choose a starting stronghold',
-      message:'Start with a level 1 stronghold on the edge of the map.',hint:'Choose a highlighted stronghold along the outer border.'};
+    if (!n) return {code:'unknown',title:tr('unknown'),message:tr('missing')};
+    if (!limits[n.k]) return {code:'landmark',title:tr('landmark'),message:tr('pickBuilding'),
+      hint:tr(n.k==='T'?'templeHint':'landmarkHint')};
+    if (routes[1-t].some(s=>s.id===id)) return {code:'partner',title:tr('reserved'),
+      message:tr('claimed',teams[1-t],n.ref),hint:tr('partnerHint')};
+    if (own.some(s=>s.id===id)) return {code:'duplicate',title:tr('repeated'),message:tr('duplicate',n.ref)};
+    if (!own.length && (n.k!=='S'||n.level!==1)) return {code:'start',title:tr('startTitle'),
+      message:tr('startRule'),hint:tr('startFix')};
     if (count(own,n.k)>=limits[n.k].held) return limitIssue(t,n.k);
-    if (own.length && !own.some(s=>touches(n,nodes.get(s.id)))) return {code:'gap',title:'Territory must connect',
-      message:'Choose a tile touching territory already planned for '+teams[t]+'.',
-      hint:'Follow the highlighted tiles to connect to '+n.ref+'. The other alliance’s territory cannot provide the link.'};
+    if (own.length && !own.some(s=>touches(n,nodes.get(s.id)))) return {code:'gap',title:tr('gap'),
+      message:tr('touching',teams[t]),hint:tr('gapHint',n.ref)};
     return null;
   }
   function check(routes,t,id) {
@@ -146,10 +142,10 @@ const Planner = (function (geo) {
       if (!line.trim()) return;
       const parts=line.trim().split(/[\s,]+/);
       if (parts.length!==2||!/^\d+$/.test(parts[0])||!/^[-+]?\d+$/.test(parts[1])||parts.some(x=>Math.abs(+x)>1e9))
-        throw new Error('Line '+(i+1)+' needs two whole numbers, e.g. 830000 56000.');
+        throw new Error(tr('invalidRow',i+1));
       result.push(parts.map(Number));
     });
-    if(!result.length || result.length>1000)throw new Error('Enter between 1 and 1,000 rival rows.');
+    if(!result.length || result.length>1000)throw new Error(tr('rowCount'));
     return result;
   }
   function compare(value, peers, partial=false) {
@@ -221,23 +217,23 @@ const Planner = (function (geo) {
     const bounded=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
     if (!s || !['north','south'].includes(s.active)||!bounded(s.team,0,1)||
         !['simulation','custom'].includes(s.field)||typeof s.custom!=='string'||
-        !bounded(s.rivalPace,-24,120)||!bounded(s.rivalBonus??0,-100,500)||!bounded(s.day,0,48))throw Error('Invalid forecast settings.');
+        !bounded(s.rivalPace,-24,120)||!bounded(s.rivalBonus??0,-100,500)||!bounded(s.day,0,48))throw Error(tr('invalidSettings'));
     if(s.field==='custom')parseRivals(s.custom);
     for (const [key,min,max] of [['centerDay',2,49],['pace',1,72],['net',-5000000,5000000],['offset',-10000000,10000000],['actual',0,1e9]]) {
-      if(!Array.isArray(s[key])||s[key].length!==2||s[key].some(v=>!(key==='actual'&&v===null)&&!bounded(v,min,max)))throw Error('Invalid '+key+' settings.');
+      if(!Array.isArray(s[key])||s[key].length!==2||s[key].some(v=>!(key==='actual'&&v===null)&&!bounded(v,min,max)))throw Error(tr('invalidValue',tr(key)));
     }
-    if(!s.day&&s.actual.some(v=>v!==null))throw Error('Choose a reading day for actual balances.');
+    if(!s.day&&s.actual.some(v=>v!==null))throw Error(tr('actualDay'));
     for (const dir of ['north','south']) {
       const built=[[],[]];
-      if(!Array.isArray(s[dir])||s[dir].length!==2)throw Error('Two routes are required.');
+      if(!Array.isArray(s[dir])||s[dir].length!==2)throw Error(tr('twoRoutes'));
       s[dir].forEach((route,t)=>{
-        if(!Array.isArray(route)) throw Error('Invalid route.');
+        if(!Array.isArray(route)) throw Error(tr('invalidRoute'));
         for(const [i,stop] of route.entries()){
           const reason=check(built,t,stop?.id);
           if(reason||!bounded(stop.wait,0,days*24)){
             const ref=nodes.get(stop?.id)?.ref;
-            const where=[dir==='north'?'North':'South',teams[t],'Stop '+(i+1),ref].filter(Boolean).join(' · ');
-            throw Error(where+'. '+(reason||'Delay must be a whole number of hours from 0 to '+days*24+'.'));
+            const where=[tr(dir+'Short'),teams[t],tr('stop',i+1),ref].filter(Boolean).join(' · ');
+            throw Error(where+' · '+(reason||tr('invalidDelay',days*24)));
           }
           built[t].push(stop);
         }
@@ -246,5 +242,5 @@ const Planner = (function (geo) {
     return s;
   }
   return {teams,days,battles,center,profiles,nodes,limits,count,limitIssue,issue,replacements,preset,defaults,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
-})(typeof module==='undefined'?geography:require('./geography.js'));
+})(typeof module==='undefined'?geography:require('./geography.js'),typeof module==='undefined'?tr:require('./messages.js'));
 if(typeof module!=='undefined')module.exports=Planner;

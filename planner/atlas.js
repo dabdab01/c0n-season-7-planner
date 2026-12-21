@@ -86,7 +86,7 @@ const Atlas = (() => {
     return `<path d="${svg}" stroke="#70492b" stroke-width="1.3" stroke-opacity=".1"/><g fill="none" stroke="#bb8c50" opacity=".2">${dunes}</g>`;
   }
   function initialize() {
-    document.getElementById('scene').innerHTML=`<svg id="atlas" xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 1060 1060" style="font-family:Arial,sans-serif;font-weight:700;text-anchor:middle" role="group" aria-label="Warzone 823 planning grid">
+    document.getElementById('scene').innerHTML=`<svg id="atlas" xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 1060 1060" style="font-family:Arial,sans-serif;font-weight:700;text-anchor:middle" role="group" aria-label="${tr('mapAria')}">
       ${defs}<g fill="#886e48" font-size="12">${ticks}</g>
       <g clip-path="url(#limits)">${basemap}${terrain()}<g id="fills"></g></g>
       <rect width="1000" height="1000" rx="5" fill="none" stroke="#ad8858" stroke-width="2"/>
@@ -96,6 +96,7 @@ const Atlas = (() => {
     document.querySelectorAll('#hits path').forEach(p=>tiles.set(p.dataset.id,p));
   }
   function paint(s,forecasts) {
+    document.getElementById('atlas').setAttribute('aria-label',tr('mapAria'));
     let highlights='', paths='';
     const routes=s[s.active];
     tiles.forEach((tile,id)=>{
@@ -104,7 +105,7 @@ const Atlas = (() => {
       const full=issue?.code==='full'&&routes[s.team].some(stop=>Planner.touches(node,Planner.nodes.get(stop.id)));
       tile.setAttribute('class',enabled?'possible':mine?'owned':full?'at-limit':'');
       tile.setAttribute('tabindex',enabled||mine||full?'0':'-1');
-      tile.setAttribute('aria-label',label(node)+(mine?' · Edit capture':enabled?' · Add capture':full?' · '+issue.title+' · Check swaps':' · '+issue.title));
+      tile.setAttribute('aria-label',label(node)+' · '+(mine?tr('editTile'):enabled?tr('addTile'):full?issue.title+' · '+tr('swaps'):issue.title));
       if(enabled)highlights+=`<path d="${footprint(Planner.nodes.get(id))}" fill="#fff" opacity=".34" stroke="${tones[s.team]}" stroke-width="3" stroke-dasharray="5 4"/>`;
     });
     forecasts.forEach(({stops},t)=>{
