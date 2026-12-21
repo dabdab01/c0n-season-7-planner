@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112e2b">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+<title>Sign in · C0N Route planner</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fffdf7;color:#17332f;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;min-height:100dvh}
+.art{background:radial-gradient(ellipse at 50% 65%,#28534a,#112f2b 73%);position:relative;overflow:hidden;isolation:isolate}
+.art svg{display:block;width:100%;position:absolute;left:0}
+.sky{inset:0;height:100%;opacity:.5}
+.art .rose{width:min(77%,57vh);left:50%;top:43%;transform:translate(-50%,-50%)}
+.sands{bottom:0;min-height:26%;max-height:40%}
+section{width:min(390px,100% - 64px);margin:auto;padding:44px 0}
+.brand{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;letter-spacing:1.8px;color:#436459}
+.brand svg{width:43px;height:45px}
+h1{font-size:clamp(32px,3vw,41px);letter-spacing:-1.6px;line-height:1.14;margin:26px 0 10px;font-weight:700}
+p{color:#5e7068;margin:0 0 32px;font-size:15px}
+label{font-weight:600;font-size:14px;display:block;margin:18px 0 7px}
+input,button{font:inherit;border-radius:8px}
+input{width:100%;color:inherit;display:block;height:49px;background:#fff;border:1px solid #b3c2b8;padding:11px 14px}
+input:focus-visible,button:focus-visible{outline:3px solid #25877e4d;outline-offset:2px;border-color:#05786d}
+.field{position:relative}
+#password{padding-right:52px}
+button{cursor:pointer;font-weight:600;border:0}
+#reveal{position:absolute;top:2px;right:2px;width:45px;height:45px;display:grid;place-items:center;background:transparent;color:#546e65}
+#reveal:hover{color:#037b72}
+#reveal[aria-pressed=false] .slash{display:none}
+#enter{width:100%;height:50px;background:#086e63;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:28px;transition:background .18s}
+#enter:hover{background:#0b514c}
+#enter:disabled{opacity:.65;cursor:wait}
+#status{color:#a3313a;min-height:25px;margin:12px 0 0;font-size:14px}
+aside{border-top:1px solid #e3e5dc;padding-top:20px;margin-top:7px;font-size:13px;color:#5b716a}
+iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:none;background:#fffdf7}
+@media(max-width:800px){
+ main{grid-template-columns:1fr;grid-template-rows:clamp(106px,22dvh,196px) 1fr}
+ section{padding:30px 0;width:min(390px,100% - 44px)}
+ .art .rose{height:110%;width:auto;top:55%}
+ .sands{max-height:48%}
+ h1{margin-top:16px}
+ .brand{font-size:11px}.brand svg{width:33px;height:36px}
+ p{margin-bottom:22px}
+}
+@media(max-height:590px) and (max-width:800px){.art{display:none}main{grid-template-rows:1fr}}
+</style>
+</head>
+<body>
+<main>
+<div class="art" aria-hidden="true">
+<svg class="sky"><defs><pattern id="stars" width="173" height="139" patternUnits="userSpaceOnUse" fill="#f4dfac"><circle cx="22" cy="83" r=".8"/><circle cx="135" cy="26" r="1.3"/><circle cx="60" cy="114" r="1"/><circle cx="128" cy="88" r=".6"/><path d="M68 27l.7 3 3 .7-3 .7-.7 3-.7-3-3-.7 3-.7Z"/></pattern></defs><rect width="100%" height="100%" fill="url(#stars)"/></svg>
+<svg class="rose" viewBox="-250 -250 500 500" fill="none" stroke="#e2c183">
+  <defs>
+    <g id="point" stroke-width="1.3"><path d="M0-166 36-36 0 0-36-36Z" fill="#d9b677"/><path d="M0-166V0L36-36Z" fill="#194139"/></g>
+    <g id="star"><use href="#point"/><use href="#point" transform="rotate(90)"/><use href="#point" transform="rotate(180)"/><use href="#point" transform="rotate(270)"/></g>
+  </defs>
+  <g opacity=".45"><circle r="215"/><circle r="180"/><circle r="107"/><path d="M-225 0H225M0-225V225M-156-156 156 156M156-156-156 156"/></g>
+  <circle r="201"/><circle r="191" stroke-width="8" stroke-dasharray="1 5" pathLength="1200"/>
+  <circle r="193" stroke-width="16" stroke-dasharray="1 24" pathLength="1200"/>
+  <use href="#star" transform="rotate(45) scale(.72)" opacity=".8"/><use href="#star"/>
+  <circle r="36" fill="#12332f" stroke-width="3"/><circle r="28" fill="#19463e"/>
+  <path d="M-18 9 0-19 18 9 0 1Zm1 5L0 7l17 7L0 20Z" fill="#f6da9d" stroke="none"/>
+  <g stroke="none" fill="#f1d59d" font-family="Georgia,serif" font-size="21" text-anchor="middle"><text y="-224">N</text><text x="231" y="7">E</text><text y="239">S</text><text x="-231" y="7">W</text></g>
+</svg>
+<svg class="sands" viewBox="0 0 800 300" preserveAspectRatio="none">
+ <path fill="#2c554a" d="M0 27Q170 50 304 139T800 29V300H0Z"/>
+ <path fill="#4e6a52" d="M0 192Q200 115 320 140T560 80Q690 34 800 78V300H0Z"/>
+ <path fill="#b49057" d="M0 59Q150 58 327 156T800 144V300H0Z"/>
+ <path fill="#e6c283" d="M0 59Q110 62 210 164T650 199Q340 282 0 116Z"/>
+ <path fill="#7c6744" d="M0 260Q260 176 400 196T800 104V300H0Z"/>
+ <path fill="#e9cc92" d="M800 105Q627 114 525 201T0 198V300H800Z"/>
+ <path fill="#cc9d5d" d="M800 105Q583 125 501 235T155 300H800Z"/>
+ <path fill="#806342" d="M0 169Q238 193 472 266T800 214V300H0Z"/>
+ <path fill="#4c4e38" d="M0 169Q227 219 296 300H0Z"/>
+</svg>
+</div>
+<section>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#cfaa67" d="M24 1 45 13v21L24 47 3 34V13z"/><path fill="#112e2b" d="M24 5 42 15v17L24 43 6 32V15Z"/><path d="m11 30 13-20 13 20-13-7z" fill="#f5d89e"/><path d="m13 33 11-6 11 6-11 5z" fill="#d3a35d"/></svg>WARZONE 823 &nbsp; / &nbsp; SEASON 7</div>
+  <h1>C0N Route planner</h1>
+  <p>Sign in with the shared C0N and 9q6 login.</p>
+  <form method="post" id="signin">
+    <label for="username">Username</label>
+    <input id="username" autocomplete="username" required autocapitalize="none" spellcheck="false" maxlength="80">
+    <label for="password">Password</label>
+    <div class="field">
+      <input id="password" type="password" autocomplete="current-password" required maxlength="256">
+      <button id="reveal" type="button" aria-label="Show password" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3 21 21"/></svg></button>
+    </div>
+    <button type="submit" id="enter">Sign in <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+    <p id="status" role="alert"></p>
+    <noscript>Enable JavaScript to open the planner.</noscript>
+  </form>
+  <aside>Need the login? Ask a C0N or 9q6 officer.</aside>
+</section>
+</main>
+<script id="sealed" type="application/json">__SEALED_PLANNER__</script>
+<script>__SIGNIN_SCRIPT__</script>
+</body>
+</html>

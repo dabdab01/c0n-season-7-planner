@@ -1,3 +1,4 @@
 .DS_Store
 /outputs/
 C0N-823-planner*.json
+/.private/

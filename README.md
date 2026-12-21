@@ -1,8 +1,12 @@
 # C0N and 9q6 · Season 7 route planner
 
-[Open the interactive map](https://dabdab01.github.io/c0n-season-7-planner/)
+[Sign in to the interactive map](https://dabdab01.github.io/c0n-season-7-planner/)
 
 Plan captures for Warzone 823, compare cities and estimate Gold Dust through day 49 of Last War Season 7. The north opening and south backup are proposals. Confirm territory and capture eligibility in game.
+
+Ask a C0N or 9q6 officer for the shared login. Select the exit icon beside **Plan files** to sign out. Closing or refreshing the page ends the session. Your route edits stay in this browser.
+
+**Access scope.** The browser checks the shared login locally. It discourages casual visitors. The app source and opening routes are public. Keep sensitive information out of this repository.
 
 ## Try a route
 
@@ -19,12 +23,16 @@ For a comparison using your own data, choose **My rival readings**. Enter each r
 
 ## Run locally
 
-Open `docs/index.html` in a browser for the standalone app or `planner/index.html` for development. With a recent Node.js installation, run the following commands from the repository root.
+Open `planner/index.html` for development. Node.js 22 or later can build the standalone app and run the tests.
 
 ```sh
-node --test planner/model.test.js
-node planner/build.mjs --pages
+node planner/build.mjs
+node --test planner/*.test.js
 ```
+
+## Publish the sign-in page
+
+Create a local JSON file containing a username and a unique randomly generated password of at least 16 characters. Set `C0N_LOGIN_FILE` to its path or use the ignored `.private/alliances.json` file. Keep this file private. Run `node planner/build.mjs --pages` followed by `node --test planner/*.test.js` to check that the login opens the same planner as the standalone build. Without a local login file, the test using the real password is skipped.
 
 GitHub Pages serves `docs/` on `main`. Commit the rebuilt HTML alongside the source changes. The two files in `maps/` are the original map presets used by the tests. Use the planner's own JSON export to save and restore edited routes.
 
