@@ -19,7 +19,11 @@
     <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#d9b677" d="M24 1 45 13v21L24 47 3 34V13z"/><path fill="#112e2b" d="M24 5 42 15v17L24 43 6 32V15Z"/><path d="m11 30 13-20 13 20-13-7z" fill="#f5d89e"/><path d="m13 33 11-6 11 6-11 5z" fill="#d3a35d"/></svg>
     <div><h1>C0N <span data-msg="planner">Route planner</span></h1><div class="meta" data-msg="zone">WARZONE 823 &nbsp; / &nbsp; SEASON 7</div></div>
   </div>
-  <nav data-aria="planAria" aria-label="Route plan"><button id="north"><span data-msg="north">North opening</span></button><button id="south"><span data-msg="south">South backup</span></button></nav>
+  <nav data-aria="planAria" aria-label="Route plan">
+    <button id="west" data-msg="west">West opening</button>
+    <button id="westBackup" data-msg="westBackup">West backup</button>
+    <button id="archive" aria-haspopup="dialog" data-title="archive">Archive</button>
+  </nav>
   <div class="actions">
     <span id="saved" role="status"></span>
     <label class="language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.2" ry="9"/><path d="M3 12h18"/></svg><select id="language" aria-label="Language"></select></label>

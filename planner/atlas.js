@@ -130,9 +130,12 @@ const Atlas = (() => {
       if(stops.length) {
         const [x,y]=pt(stops[0]);
         const top=y===20,bottom=y===980;
-        const dx=top||bottom?(x<60?25:x>940?-25:0):(x<500?54:-54);
-        const dy=top?-35:bottom?35:0;
-        paths+=`<g transform="translate(${x+dx} ${y+dy})"><rect x="-34" y="-14" width="68" height="28" fill="${color}" rx="6" stroke="#fff9e9" stroke-width="2"/><text y="6.2" fill="#fff" font-size="19">${Planner.teams[t]}</text></g>`;
+        // On the side edges put the badge away from the first diagonal,
+        // leaving the next stronghold and the edge numbers visible.
+        const dx=top||bottom?(x<60?25:x>940?-25:0):x<500?-4:4;
+        const dy=top?-35:bottom?35:(stops[1]?.y??stops[0].y)>stops[0].y?-40:40;
+        const half=top||bottom?34:22;
+        paths+=`<g transform="translate(${x+dx} ${y+dy})"><rect x="${-half}" y="-14" width="${half*2}" height="28" fill="${color}" rx="6" stroke="#fff9e9" stroke-width="2"/><text y="5.5" fill="#fff" font-size="${top||bottom?19:16}">${Planner.teams[t]}</text></g>`;
       }
     });
     document.getElementById('fills').innerHTML=highlights;

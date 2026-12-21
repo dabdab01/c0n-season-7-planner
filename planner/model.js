@@ -1,6 +1,7 @@
 /* All times are elapsed server hours since the start of 21 Dec 2026. */
 const Planner = (function (geo,tr) {
   const teams = ['C0N', '9q6'];
+  const plans = Object.keys(geo.sets);
   const days = 49;
   // Season 7 > Alliance City. Each alliance has two independent quotas.
   const limits = {
@@ -25,10 +26,20 @@ const Planner = (function (geo,tr) {
   }
   function defaults() {
     return {
-      north:preset('north'), south:preset('south'), active:'north', team:0,
+      ...Object.fromEntries(plans.map(dir=>[dir,preset(dir)])), active:'west', team:0,
       pace:[6,6], net:[0,0], centerDay:[2,2], offset:[0,0],
       field:'simulation', rivalPace:0, rivalBonus:0, custom:'', day:0, actual:[null,null]
     };
+  }
+  // Upgrade previous two-plan browser saves once. Opening an older file
+  // explicitly should show its selected route and keep any edited west plans.
+  function loadPlan(saved,current) {
+    if(saved && !Object.hasOwn(saved,'west') && !Object.hasOwn(saved,'westBackup') &&
+        ['north','south'].includes(saved.active)){
+      saved={...saved,west:current?.west??preset('west'),westBackup:current?.westBackup??preset('westBackup'),
+        active:current?saved.active:'west'};
+    }
+    return validate(saved);
   }
   // The plus-shaped strongholds touch their four city corners, and other
   // strongholds horizontally/vertically. A link may branch from an earlier stop.
@@ -275,7 +286,7 @@ const Planner = (function (geo,tr) {
   }
   function validate(s) {
     const bounded=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
-    if (!s || !['north','south'].includes(s.active)||!bounded(s.team,0,1)||
+    if (!s || !plans.includes(s.active)||!bounded(s.team,0,1)||
         !['simulation','custom'].includes(s.field)||typeof s.custom!=='string'||
         !bounded(s.rivalPace,-24,120)||!bounded(s.rivalBonus??0,-100,500)||!bounded(s.day,0,48))throw Error(tr('invalidSettings'));
     if(s.field==='custom')parseRivals(s.custom);
@@ -283,7 +294,7 @@ const Planner = (function (geo,tr) {
       if(!Array.isArray(s[key])||s[key].length!==2||s[key].some(v=>!(key==='actual'&&v===null)&&!bounded(v,min,max)))throw Error(tr('invalidValue',tr(key)));
     }
     if(!s.day&&s.actual.some(v=>v!==null))throw Error(tr('actualDay'));
-    for (const dir of ['north','south']) {
+    for (const dir of plans) {
       const built=[[],[]];
       if(!Array.isArray(s[dir])||s[dir].length!==2)throw Error(tr('twoRoutes'));
       s[dir].forEach((route,t)=>{
@@ -307,6 +318,6 @@ const Planner = (function (geo,tr) {
     }
     return s;
   }
-  return {teams,days,battles,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
+  return {teams,days,battles,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,loadPlan,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
 })(typeof module==='undefined'?geography:require('./geography.js'),typeof module==='undefined'?tr:require('./messages.js'));
 if(typeof module!=='undefined')module.exports=Planner;

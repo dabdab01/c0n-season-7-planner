@@ -54,7 +54,7 @@ test('All translation keys and placeholders are present in all four languages',(
 test('Changing language keeps plans, forecasts and swaps identical while translating errors',()=>{
   const plan=P.defaults();
   const node=ref=>[...P.nodes.values()].find(n=>n.ref===ref);
-  for(const ref of ['J12','J8'])plan.north[0].push({id:node(ref).id,wait:0});
+  for(const ref of ['L16','H16'])plan.west[0].push({id:node(ref).id,wait:0});
   const baseline=JSON.stringify(plan);
   const errors=new Set();
   try{
@@ -64,11 +64,11 @@ test('Changing language keeps plans, forecasts and swaps identical while transla
       assert.equal(me.rank.best,9);
       assert.equal(me.gold,3868560);
       assert.equal(me.stops[0].name,tr('S'));
-      const issue=P.issue(plan.north,0,node('J6').id);
+      const issue=P.issue(plan.west,0,node('F16').id);
       assert.equal(issue.title,tr('titleC'));
       assert.match(issue.message,/8\/8/);
       errors.add(issue.message);
-      assert.equal(P.replacements(plan,node('J6').id).find(s=>s.old.ref==='J12').after.rank.best,11);
+      assert.equal(P.replacements(plan,node('F16').id).find(s=>s.old.ref==='L16').after.rank.best,11);
       assert.equal(JSON.stringify(plan),baseline);
       for(const n of P.nodes.values())assert.ok(n.name);
       assert.throws(()=>P.parseRivals('bad'),e=>e.message===tr('invalidRow',1));

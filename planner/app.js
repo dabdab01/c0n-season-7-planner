@@ -25,7 +25,7 @@ const rank=r=>r.best===r.worst?'#'+r.best:'#'+r.best+'–'+r.worst;
 const clock=h=>(Locale.current==='en'?'D'+(Math.floor(h/24)+1):tr('day',Math.floor(h/24)+1))+' · '+String(h%24).padStart(2,'0')+':00';
 const clean=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let state=P.defaults(), data, notice, canSave=true;
-try{const stored=localStorage.getItem(key);if(stored)state=P.validate(JSON.parse(stored))}
+try{const stored=localStorage.getItem(key);if(stored)state=P.loadPlan(JSON.parse(stored))}
 catch{canSave=false}
 const team=()=>state.team, routes=()=>state[state.active], own=()=>routes()[team()];
 function save(){
@@ -96,7 +96,10 @@ function render(move=false){
   data=P.forecast(state);
   const t=team(), me=data[t], r=me.rank, stops=me.stops;
   document.documentElement.style.setProperty('--accent',Atlas.tones[t]);
-  for (const dir of ['north','south'])$(dir).setAttribute('aria-pressed',state.active===dir);
+  for (const dir of ['west','westBackup'])$(dir).setAttribute('aria-pressed',state.active===dir);
+  const archived=['north','south'].includes(state.active);
+  $('archive').setAttribute('aria-pressed',archived);
+  $('archive').textContent=tr(archived?state.active+'Short':'archive');
   for(let i=0;i<2;i++)$('team'+i).setAttribute('aria-pressed',i===t);
   $('undo').disabled=!historyBack.length;$('redo').disabled=!future.length;$('clear').disabled=!stops.length;
   $('hint').textContent=tr(stops.length?'selectHint':'startHint');
@@ -417,8 +420,8 @@ $('import').onchange=async e=>{
     if(f.size>500000)throw Error(tr('tooLarge'));
     const obj=JSON.parse(await f.text());
     if(obj?.format!==key)throw Error(tr('wrongFile'));
-    P.validate(obj.state);
-    edit(s=>{for(const k of Object.keys(P.defaults()))s[k]=obj.state[k]},true);dismiss();msg(tr('loaded'));
+    const loaded=P.loadPlan(obj.state,state);
+    edit(s=>{for(const k of Object.keys(P.defaults()))s[k]=loaded[k]},true);dismiss();msg(tr('loaded'));
   }catch(err){
     const detail=err instanceof SyntaxError?tr('invalidJSON'):err.message;
     show(tr('loadError'),`<div class="rulebox"><b>${tr('unchanged')}</b>${clean(detail)}</div>
@@ -441,7 +444,17 @@ $('stops').onclick=e=>{const b=e.target.closest('.stop');if(b)editStop(+b.datase
 $('undo').onclick=()=>rewind(true);$('redo').onclick=()=>rewind(false);
 $('clear').onclick=()=>confirmAction(tr('clearTitle',teams[team()]),tr('clearNote',teams[team()],tr(state.active)),tr('clear'),()=>edit(s=>s[s.active][s.team]=[],true));
 $('restore').onclick=()=>confirmAction(tr('restoreTitle',tr(state.active)),tr('restoreNote'),tr('restoreBoth'),()=>edit(s=>s[s.active]=P.preset(s.active),true));
-for(const dir of ['north','south'])$(dir).onclick=()=>{choose({active:dir},true);$('stops').scrollTop=0};
+function switchPlan(active){
+  choose({active},true);
+  $('stops').scrollTop=0;
+}
+for(const dir of ['west','westBackup'])$(dir).onclick=()=>switchPlan(dir);
+$('archive').onclick=()=>{
+  const earlier=['north','south'];
+  show(tr('archive'),`<p>${tr('earlierPlans')}</p>`+earlier.map(dir=>
+    `<button class="menu" id="${dir}">${icon('map')}${tr(dir)}</button>`).join(''));
+  for(const dir of earlier)$(dir).onclick=()=>{dismiss();switchPlan(dir)};
+};
 for(const t of [0,1])$('team'+t).onclick=()=>{choose({team:t});$('stops').scrollTop=0};
 document.addEventListener('keydown',e=>{
   if($('modal').open)return;

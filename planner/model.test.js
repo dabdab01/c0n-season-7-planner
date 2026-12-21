@@ -3,12 +3,67 @@ const assert = require('node:assert/strict');
 const P = require('./model.js');
 const site = ref => [...P.nodes.values()].find(n => n.ref === ref);
 const stop = ref => ({id: site(ref).id, wait: 0});
+const northPlan = () => ({...P.defaults(),active:'north'});
 const me = state => P.forecast(state)[0];
 
+test('West puts 9q6 above C0N through level 6, even with a different backup per alliance',()=>{
+  const s=P.defaults();
+  assert.equal(s.active,'west');
+  for(const [key,starts] of [['west',['A15','A11']],['westBackup',['A17','A9']]]){
+    for(const [team,route] of s[key].entries()){
+      const path=P.timing(route,6);
+      assert.equal(path[0].ref,starts[team]);
+      assert.equal(path.at(-1).ref,team?'L12':'L14');
+      path.forEach((n,i)=>{
+        assert.equal(n.parent,i-1);
+        assert.equal(n.x,i);
+        assert.ok(team?n.y<12:n.y>12);
+        assert.equal(n.k,i%2?'C':'S');
+        assert.equal(n.level,Math.floor(i/2)+1);
+      });
+    }
+    assert.deepEqual(me({...s,active:key}).daily,me(northPlan()).daily);
+    const mixed={...s,west:[s[key][0],s[key==='west'?'westBackup':'west'][1]]};
+    P.validate(mixed);
+  }
+});
+
+test('Existing browser saves open West once and legacy file imports preserve the edited West routes',()=>{
+  const original={...P.defaults(),active:'south',team:1,pace:[9,8],day:1,actual:[0,350]};
+  delete original.west;
+  delete original.westBackup;
+  original.south[1].pop();
+  original.north[0].at(-1).abandon=[site('K1').id];
+  const upgraded=P.loadPlan(structuredClone(original));
+  assert.deepEqual(upgraded,{...P.defaults(),...original,active:'west'});
+  upgraded.west[1].pop();
+  upgraded.westBackup[0][0].wait=9;
+  const imported=P.loadPlan(original,upgraded);
+  assert.deepEqual(imported,{...upgraded,active:'south'});
+  assert.deepEqual(P.loadPlan(JSON.parse(JSON.stringify(imported))),imported);
+  assert.throws(()=>P.loadPlan({...upgraded,westBackup:null}));
+  assert.throws(()=>P.loadPlan({...original,active:'west'}));
+});
+
+test('Both western lanes can extend independently, with projected ranks recalculated',()=>{
+  const s=P.defaults();
+  assert.equal(P.abandon(s,site('A15').id).release.ref,'A15');
+  for(const [t,refs] of [['L16','H16'],['L10','H10']].entries()){
+    s.team=t;
+    const best=P.options(s)[0];
+    assert.deepEqual(best.picks.map(n=>n.ref),refs);
+    s.west[t].push(...refs.map(stop));
+    P.validate(s);
+    assert.deepEqual(P.forecast(s)[t],best.after);
+    assert.equal(P.count(s.west[t],'C'),8);
+  }
+  for(const f of P.forecast(s))assert.deepEqual([f.rank.best,f.rank.worst,f.gold],[9,10,3868560]);
+});
+
 test('Abandoning the first stronghold preserves all captures and existing city income',()=>{
-  const s=P.defaults(),before=me(s);
+  const s=northPlan(),before=me(s);
   const choice=P.abandon(s,site('K1').id);
-  assert.deepEqual(s,P.defaults());
+  assert.deepEqual(s,northPlan());
   assert.equal(choice.release.releasedAt,before.stops.at(-1).hour+1);
   s.north[0]=choice.route;
   const after=me(P.validate(JSON.parse(JSON.stringify(s))));
@@ -22,11 +77,11 @@ test('Abandoning the first stronghold preserves all captures and existing city i
   assert.equal(P.issue(s.north,0,site('I3').id),null);
   assert.equal(P.abandon(s,site('K1').id),null);
   assert.equal(P.abandon(s,site('L2').id),null);
-  assert.deepEqual(P.cancelAbandon(s,site('K1').id),P.defaults().north[0]);
+  assert.deepEqual(P.cancelAbandon(s,site('K1').id),northPlan().north[0]);
 });
 
 test('At 8/8 the next capture can follow a release but still observes the daily limit',()=>{
-  const s=P.defaults();
+  const s=northPlan();
   s.north[0].push(stop('I1'),stop('I3'));
   const target=site('I5').id;
   assert.equal(P.issue(s.north,0,target).code,'full');
@@ -48,7 +103,7 @@ test('At 8/8 the next capture can follow a release but still observes the daily 
 });
 
 test('Release does not refund a capture and later targets must touch retained tiles',()=>{
-  const s=P.defaults();
+  const s=northPlan();
   s.north[0]=['K1','K3'].map(stop);
   assert.equal(P.abandon(s,site('K1').id,site('I1').id),null);
   const next=P.abandon(s,site('K1').id,site('K5').id);
@@ -63,7 +118,7 @@ test('Release does not refund a capture and later targets must touch retained ti
 });
 
 test('The planner keeps the only link to a target and can release twice in sequence',()=>{
-  const s=P.defaults();
+  const s=northPlan();
   s.north[0].push(stop('I5'),stop('I7'));
   const choice=P.advance(s,site('I1').id);
   assert.notEqual(choice.release.ref,'K1');
@@ -79,22 +134,25 @@ test('The planner keeps the only link to a target and can release twice in seque
 
 test('Bad imports cannot release a city, a future or partner tile, or a stronghold twice',()=>{
   for(const invalid of [[site('L2').id],[site('K5').id],[site('O1').id],['unknown'],[site('K1').id,site('K1').id],null,'K1']){
-    const s=P.defaults();
+    const s=northPlan();
     s.north[0][1].abandon=invalid;
     assert.throws(()=>P.validate(s),/stronghold the alliance still holds/);
   }
-  const s=P.defaults();
+  const s=northPlan();
   s.north[0].at(-1).wait=P.days*24;
   assert.equal(P.abandon(s,site('K1').id),null);
 });
 
-test('Both routes match the saved two-alliance plans on the 313-site map', () => {
+test('All routes match the saved two-alliance plans on the 313-site map', () => {
   assert.equal(P.nodes.size, 313);
   const s = P.validate(P.defaults());
-  for (const dir of ['north','south']) {
-    const saved = require('../maps/c0n-9q6-' + dir + '.s7-plan.json').snapshot.plan.alliances;
+  for (const dir of ['west','westBackup','north','south']) {
+    const slug=dir==='westBackup'?'west-backup':dir;
+    const saved = require('../maps/c0n-9q6-' + slug + '.s7-plan.json').snapshot.plan.alliances;
     s[dir].forEach((route, t) => {
-      assert.deepEqual(route.map(x=>x.id), saved.find(a=>a.name===P.teams[t]).sites.map(x=>x.id));
+      const alliance=saved.find(a=>a.name===P.teams[t]);
+      assert.deepEqual(route.map(x=>x.id), alliance.sites.map(x=>x.id));
+      assert.deepEqual(alliance.routes[0].stops,route.map(x=>x.id));
       assert.equal(route.length, 12);
     });
     const ids = s[dir].flat().map(x=>x.id);
@@ -116,7 +174,7 @@ test('Map checks reject illegal starts, special sites, gaps, duplicates and coll
 });
 
 test('Branches work from earlier stops, with separate eight-site limits', () => {
-  const s = P.defaults(), r=s.north;
+  const s = northPlan(), r=s.north;
   r[0].push(...['J12','J8','I1','I3'].map(stop));
   P.validate(s);
   assert.equal(me(s).stops.at(-2).parent, 0);
@@ -126,7 +184,7 @@ test('Branches work from earlier stops, with separate eight-site limits', () => 
 });
 
 test('The eighth city is legal for both alliances and only a ninth city is blocked', () => {
-  const s=P.defaults();
+  const s=northPlan();
   for(const [t,refs] of [['J12','J8','J6','I1'],['P12','P8','P6','Q1']].entries()){
     for(const ref of refs.slice(0,2)){
       assert.equal(P.issue(s.north,t,site(ref).id),null);
@@ -145,7 +203,7 @@ test('The eighth city is legal for both alliances and only a ninth city is block
 });
 
 test('Full strongholds leave cities available and explain what to change', () => {
-  const s=P.defaults();
+  const s=northPlan();
   s.north[0].push(stop('I1'),stop('I3'));
   assert.equal(P.issue(s.north,0,site('J12').id),null);
   assert.equal(P.issue(s.north,1,site('Q1').id),null);
@@ -159,7 +217,7 @@ test('Full strongholds leave cities available and explain what to change', () =>
 
 test('Swap previews are read-only, preserve waits and exclude broken connections', () => {
   for(const [a,b,target] of [['J12','J8','J6'],['I1','I3','I5']]){
-    const s=P.defaults();
+    const s=northPlan();
     s.north[0].push(stop(a),stop(b));
     s.north[0].at(-1).wait=3;
     const before=structuredClone(s);
@@ -179,7 +237,7 @@ test('Swap previews are read-only, preserve waits and exclude broken connections
 });
 
 test('Bad imports identify the offending alliance, plan, stop, tile and rule', () => {
-  const s=P.defaults();
+  const s=northPlan();
   s.north[1].push(...['P12','P8','P6'].map(stop));
   assert.throws(()=>P.validate(s),/North · 9q6 · Stop 15 · P6.*8\/8 cities/);
   s.north=P.preset('north');
@@ -214,7 +272,7 @@ test('Only held city hours earn dust, strongholds do not directly produce it', (
 });
 
 test('Slower capture and a delayed final city lower the finish', () => {
-  const s=P.defaults(), initial=me(s);
+  const s=northPlan(), initial=me(s);
   assert.ok(me({...s,pace:[20,6]}).gold<initial.gold);
   s.north[0].at(-1).wait=48;
   assert.ok(me(s).gold < initial.gold);
@@ -233,8 +291,8 @@ test('A reading overrides past production and wars, including a zero balance', (
 });
 
 test('Compare cities previews the actual rank change without editing either plan', () => {
-  const s=P.defaults(), initial=me(s), choices=P.options(s);
-  assert.deepEqual(s,P.defaults());
+  const s=northPlan(), initial=me(s), choices=P.options(s);
+  assert.deepEqual(s,northPlan());
   assert.equal(initial.rank.size,112);
   assert.deepEqual([initial.rank.best,initial.rank.worst,initial.gold],[46,47,3145680]);
   assert.deepEqual(choices[0].picks.map(n=>n.ref),['J12','J8']);
@@ -249,11 +307,11 @@ test('Compare cities previews the actual rank change without editing either plan
   assert.equal(me({...s,rivalBonus:5}).rank.best,12);
   assert.equal(me({...s,rivalBonus:5}).gold,result.gold);
   assert.ok(me({...s,rivalPace:120}).rank.best<result.rank.best);
-  assert.equal(me(P.defaults()).rank.best,initial.rank.best);
+  assert.equal(me(northPlan()).rank.best,initial.rank.best);
 });
 
 test('Custom ranks include 9q6 and supplied rivals only, with ties and missing cutoffs', () => {
-  const s={...P.defaults(),field:'custom',day:48,custom:'3000000 100000\n2000000 -100000'};
+  const s={...northPlan(),field:'custom',day:48,custom:'3000000 100000\n2000000 -100000'};
   const result=me(s);
   assert.equal(result.rank.size,4);
   assert.equal(result.rank.partial,true);
@@ -270,9 +328,9 @@ test('Custom ranks include 9q6 and supplied rivals only, with ties and missing c
 test('Reject malformed inputs and preserve an explicit zero rival reading', () => {
   assert.deepEqual(P.parseRivals('0, -120\n400 10'),[[0,-120],[400,10]]);
   for(const input of ['','12.5 1','nan 0','12 45 67'])assert.throws(()=>P.parseRivals(input));
-  assert.throws(()=>P.validate({...P.defaults(),actual:[0,null]}));
-  assert.throws(()=>P.validate({...P.defaults(),rivalBonus:-101}));
-  const s=P.defaults();
+  assert.throws(()=>P.validate({...northPlan(),actual:[0,null]}));
+  assert.throws(()=>P.validate({...northPlan(),rivalBonus:-101}));
+  const s=northPlan();
   s.north[0].push(stop('A25'));
   assert.throws(()=>P.validate(s));
 });

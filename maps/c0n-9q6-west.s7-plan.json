@@ -1,0 +1,218 @@
+{
+  "format": "last-war-s7-plan",
+  "version": 1,
+  "name": "823 C0N + 9q6 - West opening",
+  "exportedAt": "2026-12-21T11:44:05Z",
+  "snapshot": {
+    "version": 1,
+    "map": "season7",
+    "plan": {
+      "alliances": [
+        {
+          "id": "plan-mxwys3i8-0cb49y",
+          "name": "C0N",
+          "color": "#00899A",
+          "sites": [
+            {
+              "id": "28-48",
+              "note": "C0N / West opening / 1 of 12 / L1 stronghold / A15",
+              "parent": null
+            },
+            {
+              "id": "26-46",
+              "note": "C0N / West opening / 2 of 12 / L1 city / B14",
+              "parent": null
+            },
+            {
+              "id": "28-44",
+              "note": "C0N / West opening / 3 of 12 / L2 stronghold / C15",
+              "parent": null
+            },
+            {
+              "id": "26-42",
+              "note": "C0N / West opening / 4 of 12 / L2 city / D14",
+              "parent": null
+            },
+            {
+              "id": "28-40",
+              "note": "C0N / West opening / 5 of 12 / L3 stronghold / E15",
+              "parent": null
+            },
+            {
+              "id": "26-38",
+              "note": "C0N / West opening / 6 of 12 / L3 city / F14",
+              "parent": null
+            },
+            {
+              "id": "28-36",
+              "note": "C0N / West opening / 7 of 12 / L4 stronghold / G15",
+              "parent": null
+            },
+            {
+              "id": "26-34",
+              "note": "C0N / West opening / 8 of 12 / L4 city / H14",
+              "parent": null
+            },
+            {
+              "id": "28-32",
+              "note": "C0N / West opening / 9 of 12 / L5 stronghold / I15",
+              "parent": null
+            },
+            {
+              "id": "26-30",
+              "note": "C0N / West opening / 10 of 12 / L5 city / J14",
+              "parent": null
+            },
+            {
+              "id": "28-28",
+              "note": "C0N / West opening / 11 of 12 / L6 stronghold / K15",
+              "parent": null
+            },
+            {
+              "id": "26-26",
+              "note": "C0N / West opening / 12 of 12 / L6 city / L14",
+              "parent": null
+            }
+          ],
+          "points": [],
+          "routes": [
+            {
+              "id": "west-C0N",
+              "from": "28-48",
+              "to": "26-26",
+              "stops": [
+                "28-48",
+                "26-46",
+                "28-44",
+                "26-42",
+                "28-40",
+                "26-38",
+                "28-36",
+                "26-34",
+                "28-32",
+                "26-30",
+                "28-28",
+                "26-26"
+              ],
+              "label": "C0N WEST",
+              "labelPosition": {
+                "x": 530,
+                "y": 1594
+              }
+            }
+          ]
+        },
+        {
+          "id": "plan-mxwysb3f-grgbgc",
+          "name": "9q6",
+          "color": "#D0205D",
+          "sites": [
+            {
+              "id": "20-48",
+              "note": "9q6 / West opening / 1 of 12 / L1 stronghold / A11",
+              "parent": null
+            },
+            {
+              "id": "22-46",
+              "note": "9q6 / West opening / 2 of 12 / L1 city / B12",
+              "parent": null
+            },
+            {
+              "id": "20-44",
+              "note": "9q6 / West opening / 3 of 12 / L2 stronghold / C11",
+              "parent": null
+            },
+            {
+              "id": "22-42",
+              "note": "9q6 / West opening / 4 of 12 / L2 city / D12",
+              "parent": null
+            },
+            {
+              "id": "20-40",
+              "note": "9q6 / West opening / 5 of 12 / L3 stronghold / E11",
+              "parent": null
+            },
+            {
+              "id": "22-38",
+              "note": "9q6 / West opening / 6 of 12 / L3 city / F12",
+              "parent": null
+            },
+            {
+              "id": "20-36",
+              "note": "9q6 / West opening / 7 of 12 / L4 stronghold / G11",
+              "parent": null
+            },
+            {
+              "id": "22-34",
+              "note": "9q6 / West opening / 8 of 12 / L4 city / H12",
+              "parent": null
+            },
+            {
+              "id": "20-32",
+              "note": "9q6 / West opening / 9 of 12 / L5 stronghold / I11",
+              "parent": null
+            },
+            {
+              "id": "22-30",
+              "note": "9q6 / West opening / 10 of 12 / L5 city / J12",
+              "parent": null
+            },
+            {
+              "id": "20-28",
+              "note": "9q6 / West opening / 11 of 12 / L6 stronghold / K11",
+              "parent": null
+            },
+            {
+              "id": "22-26",
+              "note": "9q6 / West opening / 12 of 12 / L6 city / L12",
+              "parent": null
+            }
+          ],
+          "points": [],
+          "routes": [
+            {
+              "id": "west-9q6",
+              "from": "20-48",
+              "to": "22-26",
+              "stops": [
+                "20-48",
+                "22-46",
+                "20-44",
+                "22-42",
+                "20-40",
+                "22-38",
+                "20-36",
+                "22-34",
+                "20-32",
+                "22-30",
+                "20-28",
+                "22-26"
+              ],
+              "label": "9q6 WEST",
+              "labelPosition": {
+                "x": 530,
+                "y": 1006
+              }
+            }
+          ]
+        }
+      ],
+      "selectedId": "plan-mxwys3i8-0cb49y",
+      "mode": "browse",
+      "setupOpen": true,
+      "workflowVersion": 2
+    },
+    "view": {
+      "zoom": 0.22,
+      "x": 0,
+      "y": 0,
+      "selector": {
+        "level": "all",
+        "kind": "all",
+        "temple": "all"
+      }
+    },
+    "step": 3,
+    "selection": null
+  }
+}
