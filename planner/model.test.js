@@ -6,6 +6,61 @@ const stop = ref => ({id: site(ref).id, wait: 0});
 const northPlan = () => ({...P.defaults(),active:'north'});
 const me = state => P.forecast(state)[0];
 
+test('Territory belongs to the map across all routes, never to a simulated team',()=>{
+  const s=P.defaults();
+  assert.deepEqual(s.territories,[{tag:'r3d',sites:[]},{tag:'neti',sites:[]}]);
+  const original=structuredClone(s);
+  const refs=P.parseSites('a15, L16  C1、C1');
+  assert.deepEqual(refs,['A15','L16','C1'].map(r=>site(r).id));
+  assert.deepEqual(P.parseSites('#823 X:29  Y:412'),[site('A15').id]);
+  assert.throws(()=>P.parseSites('L16, A2'));
+  assert.throws(()=>P.parseSites('X:100 Y:101'));
+  P.markSites(s,'r3d',refs);
+  P.markSites(s,'neti',P.parseSites('X:32 Y:499'));
+  for(const active of ['west','westBackup','central','sides','north','south']){
+    const next=P.validate({...s,active});
+    assert.deepEqual(next[active],original[active]);
+    assert.deepEqual(P.forecast(next),P.forecast({...original,active}));
+    assert.equal(P.mapIssue(next,site('A15').id).code,'marked');
+    assert.equal(P.owner(next,site('A13').id),'neti');
+  }
+  assert.ok(P.options(original).some(o=>o.picks.some(n=>n.ref==='L16')));
+  assert.ok(!P.options(s).some(o=>o.picks.some(n=>n.ref==='L16')));
+  P.markSites(s,'neti',[site('L16').id]);
+  assert.equal(P.owner(s,site('L16').id),'neti');
+  assert.equal(s.territories[0].sites.length,2);
+  P.markSites(s,null,[site('L16').id]);
+  assert.equal(P.owner(s,site('L16').id),undefined);
+  assert.equal(P.mapIssue(s,site('L16').id),null);
+});
+
+test('Territory survives JSON and older plans. Duplicate, invalid and unsafe tags or pins are rejected.',()=>{
+  const s=P.defaults(),old=P.defaults();
+  delete old.territories;
+  assert.deepEqual(P.loadPlan(old),s);
+  s.territories.push({tag:'北斗',sites:P.parseSites('A1 C1')});
+  assert.deepEqual(P.loadPlan(JSON.parse(JSON.stringify(s))),s);
+  assert.deepEqual(P.loadPlan(old,s).territories,s.territories);
+  for(const tag of ['NETI','C0n','9q6','<b>','"abc','',null]){
+    assert.throws(()=>P.validate({...s,territories:[...s.territories,{tag,sites:[]}]}));
+  }
+  for(const sites of [[site('A1').id],['unknown'],[null],'invalid']){
+    assert.throws(()=>P.validate({...s,territories:[...s.territories,{tag:'AAA',sites}]}));
+  }
+  assert.throws(()=>P.markSites(s,'none',P.parseSites('C1')));
+  assert.throws(()=>P.validate({...s,territories:[]}));
+  assert.throws(()=>P.validate({...s,territories:null}));
+});
+
+test('Claimed sites are not offered as swaps or as captures after stronghold abandonment',()=>{
+  const s={...P.defaults(),active:'sides'};
+  P.markSites(s,'neti',P.parseSites('A17 F12'));
+  assert.equal(P.mapIssue(s,site('A17').id).code,'marked');
+  assert.equal(P.advance(s,site('A17').id),null);
+  assert.equal(P.abandon(s,site('C15').id,site('A17').id),null);
+  assert.deepEqual(P.replacements(s,site('A17').id),[]);
+});
+
 test('Game coordinates identify the target tile, independently of grid and capture order',()=>{
   const pins=[...P.nodes.values()].filter(n=>n.k==='C'||n.k==='S');
   assert.equal(pins.length,268);

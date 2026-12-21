@@ -1,6 +1,7 @@
 // A map layer for the planner. All geometry uses the same 25-column grid.
 const Atlas = (() => {
   const tones=['#037b72','#c03764'], soft=['#7ac8b4','#ef9eb0'];
+  const territoryColor=i=>['#2255a2','#7440a0','#a74b0e','#395e26','#614734','#405573'][i]??('hsl('+Math.round(i*137.5%360)+',55%,34%)');
   const pt=n=>[n.x*40+20,n.y*40+20];
   const definitions = `
     <defs>
@@ -96,19 +97,23 @@ const Atlas = (() => {
       </svg>`;
     document.querySelectorAll('#hits path').forEach(p=>tiles.set(p.dataset.id,p));
   }
-  function paint(s,forecasts) {
+  function paint(s,forecasts,marking=null) {
     document.getElementById('atlas').setAttribute('aria-label',tr('mapAria'));
     let highlights='', paths='';
     const routes=s[s.active],held=Planner.held(routes[s.team]);
+    const planned=new Set(routes.flat().map(n=>n.id));
     tiles.forEach((tile,id)=>{
-      const issue=Planner.issue(routes,s.team,id), enabled=!issue;
+      const issue=Planner.mapIssue(s,id), enabled=!issue;
+      const owner=Planner.owner(s,id);
       const dropped=issue?.code==='abandoned';
       const mine=issue?.code==='duplicate'||(dropped&&routes[s.team].some(stop=>stop.id===id)), node=Planner.nodes.get(id);
       const full=issue?.code==='full'&&held.some(stop=>Planner.touches(node,Planner.nodes.get(stop.id)));
-      tile.setAttribute('class',enabled?'possible':mine?'owned':full?'at-limit':'');
-      tile.setAttribute('tabindex',enabled||mine||full?'0':'-1');
-      tile.setAttribute('aria-label',label(node)+' · '+(mine?(dropped?issue.title+' · ':'')+tr('editTile'):enabled?tr('addTile'):full?issue.title+' · '+tr('swaps'):issue.title));
-      if(enabled)highlights+=`<path d="${footprint(Planner.nodes.get(id))}" fill="#fff" opacity=".34" stroke="${tones[s.team]}" stroke-width="3" stroke-dasharray="5 4"/>`;
+      tile.setAttribute('class',marking?'markable':enabled?'possible':mine?'owned':full?'at-limit':'');
+      tile.setAttribute('tabindex',marking||owner||enabled||mine||full?'0':'-1');
+      const action=marking?tr(owner===marking?'unmarkTile':'markTile',marking):
+        mine?(dropped?issue.title+' · ':'')+tr('editTile'):enabled?tr('addTile'):full?issue.title+' · '+tr('swaps'):issue.title;
+      tile.setAttribute('aria-label',label(node)+' · '+(owner&&marking?tr('heldBy',owner)+' · ':'')+action);
+      if(!marking&&enabled)highlights+=`<path d="${footprint(node)}" fill="#fff" opacity=".34" stroke="${tones[s.team]}" stroke-width="3" stroke-dasharray="5 4"/>`;
     });
     forecasts.forEach(({stops},t)=>{
       const color=tones[t];
@@ -140,8 +145,21 @@ const Atlas = (() => {
         paths+=`<g transform="translate(${x+dx} ${y+dy})"><rect x="${-half}" y="-14" width="${half*2}" height="28" fill="${color}" rx="6" stroke="#fff9e9" stroke-width="2"/><text y="5.5" fill="#fff" font-size="${top||bottom?19:16}">${Planner.teams[t]}</text></g>`;
       }
     });
+    // Mark the footprint, then place the tag above the art. Preserve the
+    // numbered route underneath a conflict so it remains visible in exports.
+    s.territories.forEach(({tag,sites},i)=>{
+      const color=territoryColor(i);
+      for(const id of sites){
+        const n=Planner.nodes.get(id),[x,y]=pt(n),overlap=planned.has(id);
+        const width=[...tag].length>4?42:36;
+        highlights+=`<path d="${footprint(n)}" fill="${color}" fill-opacity=".38" stroke="${color}" stroke-width="3"/>`;
+        paths+=`<g data-territory="${tag}" transform="translate(${x} ${y+(overlap?(y>960?-21:21):0)})">
+          <rect x="${-width/2}" y="-10" width="${width}" height="20" rx="4" fill="${color}" stroke="${overlap?'#ffc259':'#fff9e9'}" stroke-width="2"/>
+          <text y="4.5" font-size="13" fill="white" textLength="${width-6}" lengthAdjust="spacingAndGlyphs">${tag}</text></g>`;
+      }
+    });
     document.getElementById('fills').innerHTML=highlights;
     document.getElementById('tracks').innerHTML=paths;
   }
-  return {initialize,paint,label,coordinates,pt,tiles,tones};
+  return {initialize,paint,label,coordinates,pt,tiles,tones,territoryColor};
 })();

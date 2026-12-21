@@ -39,9 +39,15 @@
         <button id="team0"><i></i>C0N</button>
         <button id="team1"><i></i>9q6</button>
       </div>
+      <button id="territory" data-i="map" data-title="territoryTitle" aria-controls="markTools" aria-expanded="false"><span data-msg="territory">Territory</span><b id="markCount" hidden></b></button>
       <span id="hint"></span>
-      <button id="compare" data-i="compare"><span data-msg="compare">Compare cities</span></button>
+      <button id="compare" data-i="compare" data-aria="compare" data-title="compare"><span data-msg="compare">Compare cities</span></button>
       <button id="guide" data-aria="help" data-title="help" class="icon" data-i="help" title="Map key and editing help" aria-label="Map help"></button>
+      <div id="markTools">
+        <div id="markTeams" data-aria="territoryTitle" role="group"></div>
+        <button id="newTag" data-i="plus" class="icon" data-aria="addTag" data-title="addTag" aria-haspopup="dialog"></button>
+        <button id="markDone" class="primary" data-i="check"><span data-msg="done">Done</span></button>
+      </div>
     </div>
     <div id="viewport" data-aria="pan" aria-label="Pan by dragging. Zoom with the wheel or the controls.">
       <div id="scene"></div>
@@ -50,9 +56,23 @@
       <div id="tip" hidden></div>
       <div id="message" hidden role="status"></div>
     </div>
-    <div class="mapfoot"><span><i class="fort">2</i><span data-msg="S">Stronghold</span></span><span><i class="city"></i><span data-msg="C">City</span></span><span><i class="temple"></i><span data-msg="temple">Temple</span></span><span class="desktop"><i class="next"></i><span data-msg="available">Available</span></span><button data-i="reset" id="restore" data-aria="restore" data-title="restore"><span data-msg="restore">Restore preset</span></button></div>
+    <div class="mapfoot"><span><i class="fort">2</i><span data-msg="S">Stronghold</span></span><span><i class="city"></i><span data-msg="C">City</span></span><span><i class="temple"></i><span data-msg="temple">Temple</span></span><span class="desktop"><i class="next"></i><span data-msg="available">Available</span></span><button data-i="reset" id="restore" data-aria="restore" data-title="restore"><span data-msg="restore">Restore preset</span></button><span id="markHint"></span></div>
   </section>
   <aside>
+    <section id="markPanel">
+      <h2 data-msg="territoryTitle">Other alliances’ territory</h2>
+      <p data-msg="territoryInfo"></p>
+      <form id="markForm">
+        <label for="markRefs" id="markLabel"></label>
+        <div><input id="markRefs" placeholder="A1, C1, B2" autocomplete="off" required><button class="primary" data-msg="add">Add</button></div>
+        <div class="sub" data-msg="markFormat"></div>
+        <div id="markError" role="alert"></div>
+      </form>
+      <div class="row"><h3 id="markSummary"></h3><button id="clearMarks" data-msg="clearMarks"></button></div>
+      <div id="markList"></div>
+      <button id="removeTag" class="minor danger" data-msg="removeTag"></button>
+    </section>
+    <button id="routeConflicts" hidden></button>
     <div id="outlook">
       <div class="row"><h2 id="title">C0N forecast</h2><button data-i="tune" class="outline" id="settings"><span data-msg="settings">Assumptions</span></button></div>
       <div id="metrics" aria-live="polite"></div>

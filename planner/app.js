@@ -30,7 +30,7 @@ const tierLabel=r=>tr(r.meritOnly?'viaMerit':'rewardTier');
 const clock=h=>(Locale.current==='en'?'D'+(Math.floor(h/24)+1):tr('day',Math.floor(h/24)+1))+' · '+String(h%24).padStart(2,'0')+':00';
 const releaseText=n=>tr(n.k==='C'?'cityReleased':'releasedWhen',n.ref,clock(n.releasedAt));
 const clean=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-let state=P.defaults(), data, notice, canSave=true;
+let state=P.defaults(), data, notice, canSave=true, marking=null;
 try{const stored=localStorage.getItem(key);if(stored)state=P.loadPlan(JSON.parse(stored))}
 catch{canSave=false}
 const team=()=>state.team, routes=()=>state[state.active], own=()=>routes()[team()];
@@ -97,10 +97,112 @@ function plot(result){
   };
   $('plot').onpointerleave=()=>$('hoverday').hidden=true;
 }
+// Marking is a temporary editing mode. Only ownership is saved or shared.
+function markMode(tag){
+  marking=tag;
+  $('markError').textContent='';$('markRefs').value='';
+  render();
+  if(!tag)$('territory').focus({preventScroll:true});
+  else $('markTeams').querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+}
+function paintTerritoryTools(){
+  const groups=state.territories;
+  if(marking&&!groups.some(a=>a.tag===marking))marking=groups[0].tag;
+  $('workspace').classList.toggle('marking',!!marking);
+  $('territory').setAttribute('aria-expanded',String(!!marking));
+  const total=groups.reduce((count,a)=>count+a.sites.length,0);
+  $('markCount').textContent=total;
+  $('markCount').hidden=!total;
+  const blocked=routes().flatMap((r,t)=>r.filter(n=>P.owner(state,n.id)).map(n=>({
+    tag:P.owner(state,n.id),ref:P.nodes.get(n.id).ref,team:teams[t]
+  })));
+  const alert=$('routeConflicts');
+  alert.hidden=!!marking||!blocked.length;
+  alert.textContent=tr('conflicts',blocked.length)+' · '+blocked.slice(0,3).map(b=>b.ref+' / '+b.tag).join(', ');
+  alert.onclick=()=>markMode(blocked[0].tag);
+  if(!marking)return;
+  const index=groups.findIndex(a=>a.tag===marking),group=groups[index];
+  document.documentElement.style.setProperty('--mark',Atlas.territoryColor(index));
+  $('markTeams').innerHTML=groups.map((a,i)=>
+    `<button data-group="${i}" style="--inkTag:${Atlas.territoryColor(i)}" aria-pressed="${a===group}"><i></i>${a.tag} <small>${a.sites.length}</small></button>`).join('');
+  $('markHint').textContent=tr('tapMark',marking);
+  $('markLabel').textContent=tr('addSites',marking);
+  $('markSummary').textContent=tr('territoryCount',marking,group.sites.length);
+  $('clearMarks').disabled=!group.sites.length;
+  $('removeTag').hidden=index<2;
+  $('markList').innerHTML=group.sites.length?group.sites.map(id=>{
+    const n=P.nodes.get(id),conflict=blocked.find(b=>b.ref===n.ref);
+    return `<div class="markSite"><span><b>${n.ref}</b> · ${n.name} ${n.level?'L'+n.level:''}
+      <span class="sub">${Atlas.coordinates(n)}</span>
+      ${conflict?'<strong>'+tr('overlap',conflict.team)+'</strong>':''}</span>
+      <button data-unmark="${n.id}" class="icon" aria-label="${n.ref} · ${tr('unmarkTile',marking)}">${icon('close')}</button></div>`;
+  }).join(''):`<p class="empty">${tr('noMarks',marking)}</p>`;
+}
+function setMarks(ids,tag){
+  const changes=ids.filter(id=>P.owner(state,id)!==tag);
+  if(!changes.length){
+    $('markError').textContent='';
+    $('markRefs').value='';
+    msg(tr('heldBy',tag));
+    return;
+  }
+  const moved=changes.filter(id=>tag&&P.owner(state,id));
+  const apply=()=>{
+    edit(s=>P.markSites(s,tag,changes));
+    $('markRefs').value='';$('markError').textContent='';
+    const overlap=changes.some(id=>routes().some(r=>r.some(n=>n.id===id)));
+    const label=changes.length===1?P.nodes.get(changes[0]).ref:changes.length;
+    msg(tr(tag?'marked':'unmarked',marking,label)+(tag&&overlap?' · '+tr('checkOverlap'):''));
+  };
+  if(moved.length){
+    const list=moved.map(id=>P.nodes.get(id).ref+' / '+P.owner(state,id)).join(', ');
+    confirmAction(tr('moveMarks',tag),list,tr('reassign'),apply);
+  }else apply();
+}
+$('territory').onclick=()=>markMode(state.territories[0].tag);
+$('markDone').onclick=()=>markMode(null);
+$('markTeams').onclick=e=>{
+  const button=e.target.closest('[data-group]');
+  if(button)markMode(state.territories[+button.dataset.group].tag);
+};
+$('markList').onclick=e=>{
+  const button=e.target.closest('[data-unmark]');
+  if(button)setMarks([button.dataset.unmark],null);
+};
+$('markForm').onsubmit=e=>{
+  e.preventDefault();
+  try{setMarks(P.parseSites($('markRefs').value),marking)}
+  catch(err){$('markError').textContent=err.message}
+};
+$('newTag').onclick=()=>{
+  show(tr('addTag'),`<form id="tagForm"><label>${tr('allianceTag')}<input id="tagInput" required autocomplete="off" autocapitalize="off"></label>
+    <p id="tagError" role="alert">${tr('badTag')}</p><footer><button class="primary">${tr('addTag')}</button></footer></form>`);
+  $('tagInput').focus();
+  $('tagForm').onsubmit=e=>{
+    e.preventDefault();
+    const tag=$('tagInput').value.trim();
+    try{edit(s=>s.territories.push({tag,sites:[]}))}
+    catch(err){$('tagError').textContent=err.message;return}
+    dismiss();markMode(tag);
+  };
+};
+function resetMarks(remove){
+  const action=tr(remove?'removeTag':'clearMarks');
+  confirmAction(action+' · '+marking,tr('clearMarksInfo',marking),action,()=>{
+    edit(s=>{
+      if(remove)s.territories=s.territories.filter(a=>a.tag!==marking);
+      else s.territories.find(a=>a.tag===marking).sites=[];
+    });
+    markMode(marking);
+  });
+}
+$('clearMarks').onclick=()=>resetMarks(false);
+$('removeTag').onclick=()=>resetMarks(true);
 function render(move=false){
   $('message').hidden=true;$('tip').hidden=true;
   data=P.forecast(state);
   const t=team(), me=data[t], r=me.rank, stops=me.stops;
+  paintTerritoryTools();
   document.documentElement.style.setProperty('--accent',Atlas.tones[t]);
   $('west').setAttribute('aria-pressed',state.active==='west');
   const goldPlan=['central','sides'].includes(state.active);
@@ -134,11 +236,12 @@ function render(move=false){
   $('stops').innerHTML=stops.length?stops.map((n,i)=>
     `${n.swap?`<button class="stop releaseRow" data-step="${i}"><span class="badge">×</span><span>${tr('citySwap',n.swap.ref,n.ref,clock(n.start))}</span>${icon('next')}</button>`:''}
     <button class="stop${n.releasedAt?' released':''}" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
-      <span>${n.ref} · L${n.level} ${n.name.toLowerCase()}<span class="sub pinXY">${Atlas.coordinates(n)}</span>${n.parent>=0?'<span class="sub">'+tr('from',stops[n.parent].ref)+'</span>':''}</span>
+      <span>${n.ref} · L${n.level} ${n.name.toLowerCase()}<span class="sub pinXY">${Atlas.coordinates(n)}</span>${n.parent>=0?'<span class="sub">'+tr('from',stops[n.parent].ref)+'</span>':''}
+      ${P.owner(state,n.id)?'<strong class="overlap">'+tr('heldBy',P.owner(state,n.id))+'</strong>':''}</span>
       <span class="when">${n.hour>=P.days*24?tr('late'):clock(n.hour)}<span class="sub">${n.releasedAt?tr('released',n.ref):(n.wait?tr('wait',n.wait)+' · ':'')+(n.rate?tr('rate',n.rate):tr('mithril'))}</span>${n.dailyWait?'<span class="sub wait">' + tr('limitWait',n.dailyWait) + '</span>':''}</span>${icon('next')}</button>
       ${n.releases.map(r=>`<button class="stop releaseRow" data-step="${r.index}"><span class="badge">×</span><span>${tr('releasedWhen',r.ref,clock(r.hour))}</span>${icon('next')}</button>`).join('')}`).join('')
     :'<p class="empty">'+tr('empty')+'</p>';
-  Atlas.paint(state,data);
+  Atlas.paint(state,data,marking);
   if(move)frame(false);
   save();
 }
@@ -224,10 +327,13 @@ function updateTip(id,e){
   const box=$('tip');
   if(box.dataset.id!==id || box.hidden) {
     const n=P.nodes.get(id),index=own().findIndex(x=>x.id===id);
-    const problem=P.issue(routes(),team(),id);
+    const problem=P.mapIssue(state,id);
     let detail=problem?.message;
     if(problem?.code==='full')detail+=' '+tr('selectSwap');
-    if(index>=0){
+    if(marking){
+      const owner=P.owner(state,id);
+      detail=(owner?tr('heldBy',owner)+' · ':'')+tr(owner===marking?'unmarkTile':'markTile',marking);
+    }else if(index>=0&&problem?.code!=='marked'){
       const stop=data[team()].stops[index];
       detail=(stop.releasedAt?releaseText(stop):tr('stop',index+1)+' · '+clock(stop.hour))+' · '+tr('editHint');
     }
@@ -246,9 +352,10 @@ function updateTip(id,e){
   box.style.top=Math.max(4,e.clientY-b.top+box.offsetHeight+20>b.height?e.clientY-b.top-box.offsetHeight-18:e.clientY-b.top+18)+'px';
 }
 function selectTile(id){
+  if(marking){setMarks([id],P.owner(state,id)===marking?null:marking);return}
   const t=team(),i=own().findIndex(stop=>stop.id===id);
   if(i>=0){editStop(i);return}
-  const problem=P.issue(routes(),t,id);
+  const problem=P.mapIssue(state,id);
   if(problem){blocked(problem,P.nodes.get(id));return}
   const before=data[t].gold;
   edit(s=>s[s.active][t].push({id,wait:0}));
@@ -278,6 +385,7 @@ function editStop(i) {
     <p>${tr('progress',i+1,own().length)} · ${clock(stop.hour)} ${tr('server')} · ${stop.rate?tr('heldRate',stop.rate):tr('fortHelp')}</p>
     ${stop.dailyWait?`<div class="rulebox"><b>${tr('limitWait',stop.dailyWait)}</b>${tr('daily'+stop.k,P.limits[stop.k].daily)} · ${tr('resetAt',clock(stop.start-stop.wait))}</div>`:''}
     ${stop.opens?'<p>'+tr('opens',stop.level,clock(stop.opens))+'</p>':''}
+    ${P.owner(state,stop.id)?'<div class="rulebox">'+tr('markedSite',stop.ref,P.owner(state,stop.id))+' '+tr('markHint')+'</div>':''}
     ${stop.swap?'<div class="rulebox"><b>'+tr('citySwap',stop.swap.ref,stop.ref,clock(stop.start))+'</b>'+tr('swapTiming')+'</div>':''}
     ${panel}
     <form id="stopform"><label>${tr('extra')}<input type="number" id="delay" min="0" max="1176" value="${stop.wait}" required></label>
@@ -622,6 +730,8 @@ $('import').onchange=async e=>{
 $('guide').onclick=()=>show(tr('usingMap'),`<h3>${tr('helpTeam')}</h3>
   <p>${tr('helpIntro')}</p>
   <p>${tr('helpLegend')}</p>
+  <h3>${tr('territoryTitle')}</h3>
+  <p>${tr('territoryInfo')} ${tr('markFormat')}</p>
   <h3>${tr('helpRoute')}</h3>
   <p>${tr('helpEdit')}</p>
   <p>${tr('helpRules')}</p>
@@ -659,6 +769,8 @@ $('archive').onclick=()=>{
 for(const t of [0,1])$('team'+t).onclick=()=>{choose({team:t});$('stops').scrollTop=0};
 document.addEventListener('keydown',e=>{
   if($('modal').open)return;
+  if(marking&&e.key==='Escape'){markMode(null);return}
+  if(e.target.matches?.('input,select,textarea'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();rewind(!e.shiftKey)}
   if(e.target.dataset?.id&&['Enter',' '].includes(e.key)){e.preventDefault();selectTile(e.target.dataset.id)}
 });

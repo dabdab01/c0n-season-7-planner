@@ -15,6 +15,10 @@ Ask a C0N or 9q6 officer for the shared login. Select the exit icon beside **Pla
 
 **Access scope.** The browser checks the shared login locally. It discourages casual visitors. The app source and opening routes are public. Keep sensitive information out of this repository.
 
+**Mark other alliances’ territory.** Select **Territory**, choose **r3d** or **neti**, then tap sites to mark them. Tap again to unmark. You can also enter grid labels separated by commas, paste one copied X and Y pair or use **+** to add another tag. Choose **Done** to resume route editing. New alliances start with an empty map.
+
+Markers apply to every plan in this browser. The planner flags overlaps with existing routes and excludes marked tiles from new captures and suggestions. Markers never change either alliance’s planned stops or rank. Use **Plan files** to share a marked PNG or editable JSON. Edits stay local until you share a file.
+
 **Find a target in 823.** Each stronghold and city in **Capture order** shows its X and Y. Select a stop and choose **Copy coordinates**. A downloaded PNG lists the pins by capture number. C0N starts at A15 (X29 Y412) and 9q6 at A13 (X32 Y499). We matched [LW Spy’s Season 7 tile coordinates](https://lw-spy.com/tools/map-planner/) to the [official map layout](https://wiki.lastwar.com/tools/s7-map/index.html). Check each pin in Warzone 823 before rallying.
 
 Use the globe on the sign-in page or in the planner header to choose **English**, **日本語**, **简体中文** or **繁體中文**. The browser remembers your selection. PNG maps use the selected language. Saved JSON plans work across all four languages.

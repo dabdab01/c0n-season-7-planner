@@ -40,6 +40,49 @@ const Planner = (function (geo,tr) {
   }));
 
   const ids=new Map([...nodes.values()].map(n=>[n.ref,n.id]));
+  // One ownership overlay for the warzone, independent of all proposed routes.
+  // An officer can record a conflict without destroying a saved route.
+  const territoryDefaults=()=>['r3d','neti'].map(tag=>({tag,sites:[]}));
+  function validateTerritories(list){
+    if(!Array.isArray(list)||!list.length)throw Error(tr('badTerritory'));
+    const names=new Set(teams.map(tag=>tag.toLowerCase())),sites=new Set();
+    for(const a of list){
+      if(typeof a?.tag!=='string'||!/^([\p{L}\p{N}_-]{1,8})$/u.test(a.tag))throw Error(tr('badTag'));
+      if(names.has(a.tag.toLowerCase()))throw Error(tr('tagTaken'));
+      names.add(a.tag.toLowerCase());
+      if(!Array.isArray(a.sites))throw Error(tr('badTerritory'));
+      for(const id of a.sites){
+        if(!nodes.has(id)||sites.has(id))throw Error(tr('badTerritory'));
+        sites.add(id);
+      }
+    }
+  }
+  const owner=(s,id)=>s.territories.find(a=>a.sites.includes(id))?.tag;
+  function markSites(s,tag,sites){
+    const selected=new Set(sites);
+    if((tag!==null&&!s.territories.some(a=>a.tag===tag))||sites.some(id=>!nodes.has(id)))throw Error(tr('badTerritory'));
+    for(const a of s.territories){
+      a.sites=a.sites.filter(id=>!selected.has(id));
+      if(a.tag===tag)a.sites.push(...selected);
+    }
+  }
+  function parseSites(value){
+    // Accept planner grid labels or one copied Warzone 823 coordinate pair.
+    const pair=value.trim().match(/^(?:#823\s*)?X\s*:?\s*(\d{1,3})[\s,]+Y\s*:?\s*(\d{1,3})$/i);
+    if(pair){
+      const n=[...nodes.values()].find(n=>n.gameX===+pair[1]&&n.gameY===+pair[2]);
+      if(n)return [n.id];
+      throw Error(tr('badSite'));
+    }
+    const sites=[...new Set(value.toUpperCase().split(/[\s,，、]+/).filter(Boolean).map(ref=>ids.get(ref)))];
+    if(!sites.length||sites.includes(undefined))throw Error(tr('badSite'));
+    return sites;
+  }
+  function mapIssue(s,id){
+    const tag=owner(s,id);
+    if(tag)return {code:'marked',title:tr('heldBy',tag),message:tr('markedSite',nodes.get(id).ref,tag),hint:tr('markHint')};
+    return issue(s[s.active],s.team,id);
+  }
   function preset(name) {
     if(goldPlans.includes(name)){
       const schedule=geo.goldOpening.concat(geo[name]);
@@ -58,7 +101,7 @@ const Planner = (function (geo,tr) {
     return {
       ...Object.fromEntries(plans.map(dir=>[dir,preset(dir)])), active:'west', team:0,
       pace:[6,6], net:[0,0], centerDay:[2,2], offset:[0,0],
-      campaigns:teams.map(campaign),
+      campaigns:teams.map(campaign),territories:territoryDefaults(),
       field:'simulation', rivalPace:0, rivalBonus:0, custom:'', day:0, actual:[null,null]
     };
   }
@@ -83,6 +126,9 @@ const Planner = (function (geo,tr) {
             !n.abandon && n.target===undefined && n.drop===undefined)){
         saved.west=[saved.west[0],standard];
       }
+    }
+    if(saved&&!Object.hasOwn(saved,'territories')){
+      saved={...saved,territories:current?.territories??territoryDefaults()};
     }
     return validate(saved);
   }
@@ -325,7 +371,7 @@ const Planner = (function (geo,tr) {
   // another city, so enumerate all available singles and pairs in both orders.
   function options(s) {
     const routes=s[s.active], t=s.team;
-    const open=[...nodes.values()].filter(n=>n.k==='C'&&!check(routes,t,n.id));
+    const open=[...nodes.values()].filter(n=>n.k==='C'&&!mapIssue(s,n.id));
     const free=limits.C.held-count(routes[t],'C');
     const result=[];
     function candidate(picks){
@@ -352,7 +398,7 @@ const Planner = (function (geo,tr) {
     const pair=routes.slice();
     pair[t]=route;
     if(nextId!==undefined){
-      if(check(pair,t,nextId))return null;
+      if(owner(s,nextId)||check(pair,t,nextId))return null;
       route.push({id:nextId,wait:0});
     }
     const stops=timing(route,s.pace[t]);
@@ -362,7 +408,7 @@ const Planner = (function (geo,tr) {
   }
   function advance(s,id) {
     const t=s.team, routes=s[s.active];
-    if(nodes.get(id)?.k!=='S'||issue(routes,t,id)?.code!=='full')return null;
+    if(nodes.get(id)?.k!=='S'||mapIssue(s,id)?.code!=='full')return null;
     for(const stop of held(routes[t])){
       const choice=abandon(s,stop.id,id);
       if(choice)return choice;
@@ -387,7 +433,7 @@ const Planner = (function (geo,tr) {
   // Replay the reservations in order so later branches cannot be stranded.
   function replacements(s,id) {
     const t=s.team, routes=s[s.active], node=nodes.get(id);
-    if(issue(routes,t,id)?.code!=='full')return [];
+    if(mapIssue(s,id)?.code!=='full')return [];
     const choices=[], active=new Set(held(routes[t]).map(n=>n.id));
     routes[t].forEach((stop,index)=>{
       const old=nodes.get(stop.id);
@@ -407,6 +453,7 @@ const Planner = (function (geo,tr) {
     if (!s || !plans.includes(s.active)||!bounded(s.team,0,1)||
         !['simulation','custom'].includes(s.field)||typeof s.custom!=='string'||
         !bounded(s.rivalPace,-24,120)||!bounded(s.rivalBonus??0,-100,500)||!bounded(s.day,0,48))throw Error(tr('invalidSettings'));
+    validateTerritories(s.territories);
     if(s.field==='custom')parseRivals(s.custom);
     if(!Array.isArray(s.campaigns)||s.campaigns.length!==teams.length)throw Error(tr('invalidSettings'));
     s.campaigns.forEach(checkCampaign);
@@ -438,6 +485,7 @@ const Planner = (function (geo,tr) {
     }
     return s;
   }
-  return {teams,days,battles,tiers,checkCampaign,resolveBattle,meritRank,reward,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,loadPlan,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
+  return {teams,days,battles,tiers,checkCampaign,resolveBattle,meritRank,reward,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,loadPlan,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate,
+    validateTerritories,owner,markSites,parseSites,mapIssue};
 })(typeof module==='undefined'?geography:require('./geography.js'),typeof module==='undefined'?tr:require('./messages.js'));
 if(typeof module!=='undefined')module.exports=Planner;

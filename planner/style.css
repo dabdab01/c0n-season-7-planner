@@ -278,4 +278,53 @@ dialog:has(#warForm){width:min(580px,95vw);scroll-padding:130px 0 80px}
  :is(html:lang(ja),html:lang(zh)) .meta{font-size:9px}
  .mapfoot{gap:9px;padding-inline:10px}
 }
+/* The ownership layer has its own toolbar so a tap never doubles as a capture. */
+#workspace{grid-template-columns:minmax(0,1fr)}
+#territory{color:#264877;font-size:13px;gap:5px;padding:9px 0}
+#territory:hover{text-decoration:underline}
+#markCount{font-size:11px;background:#e1e8ef;padding:2px 5px;border-radius:4px}
+#markTools,#markPanel,.mapfoot #markHint,#removeTag[hidden],#routeConflicts[hidden]{display:none}
+.marking #maptools>:not(#markTools),.marking .mapfoot>:not(#markHint),.marking+aside>:not(#markPanel){display:none}
+.marking #markTools,.marking .mapfoot #markHint{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+.marking #maptools{min-width:0}
+#markTeams{display:flex;gap:5px;overflow:auto;scrollbar-width:thin;min-width:0;padding:3px}
+#markTeams button{font-size:13px;border:1px solid #dad6c9;padding:9px;border-radius:6px;color:var(--inkTag);flex:none}
+#markTeams i{display:block;width:9px;height:9px;border-radius:2px;background:currentColor}
+#markTeams button[aria-pressed=true]{color:white;background:var(--inkTag);border-color:var(--inkTag)}
+#markTeams small{font-size:11px;font-weight:500}
+#newTag{flex:none;border:1px solid #b8c4c1}
+#markDone{margin-left:auto;font-size:13px;background:var(--mark);padding:10px 12px}
+#markHint{color:var(--mark);font-weight:600}
+#hits path.markable{cursor:crosshair}
+#hits path.markable:hover,#hits path.markable:focus-visible{stroke:var(--mark);fill:#fff3;stroke-width:3}
+.marking+aside #markPanel{display:block;padding:22px var(--gutter)}
+#markPanel>p{font-size:13px;margin:8px 0;color:var(--muted)}
+#markForm{margin:20px 0 16px;border-block:1px solid var(--rule);padding:16px 0}
+#markForm label,#markSummary{font-size:14px;font-weight:650;color:var(--mark)}
+#markForm>div:first-of-type{display:flex;gap:7px;margin:7px 0}
+#markRefs{width:100%;min-width:0;border:1px solid #bfcac6;border-radius:7px;padding:8px 10px}
+#markForm button{background:var(--mark)}
+#markError{color:#9b3819;font-size:13px}
+#markError:not(:empty){margin-top:6px}
+#markSummary{margin:0}
+#clearMarks{padding:8px 0;font-size:12px;color:#8a4034}
+.markSite{padding:10px 0;border-top:1px solid var(--rule);display:flex;align-items:center;justify-content:space-between}
+.markSite b{color:var(--mark)}
+.markSite .sub,.markSite strong,.overlap{display:block;font-size:12px}
+.markSite strong,.overlap{color:#984719;font-weight:600}
+#removeTag{margin-top:16px}
+#routeConflicts{padding:11px var(--gutter);color:#844009;background:#fff2cd;font-size:13px;white-space:normal;text-align:left;justify-content:flex-start}
+@media(max-width:1260px){#hint{display:none}}
+@media(max-width:900px) and (min-width:781px),(max-width:510px){
+  #compare span{display:none}
+  #compare{padding:8px}
+  #maptools{gap:7px;padding-inline:10px}
+  #territory{font-size:12px}
+}
+@media(max-width:374px){
+  #maptools{gap:3px;padding-inline:6px}
+  .teams button{padding-inline:6px}
+  #territory svg,#markDone svg{display:none}
+  #markTools #markTeams button{padding-inline:7px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
