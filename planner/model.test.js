@@ -8,7 +8,7 @@ const me = state => P.forecast(state)[0];
 
 test('Territory belongs to the map across all routes, never to a simulated team',()=>{
   const s=P.defaults();
-  assert.deepEqual(s.territories,[{tag:'r3d',sites:[]},{tag:'neti',sites:[]}]);
+  assert.deepEqual(s.territories,['r3d','neti','sfeo','oth','ig3m'].map(tag=>({tag,sites:[]})));
   const original=structuredClone(s);
   const refs=P.parseSites('a15, L16  C1、C1');
   assert.deepEqual(refs,['A15','L16','C1'].map(r=>site(r).id));
@@ -32,6 +32,27 @@ test('Territory belongs to the map across all routes, never to a simulated team'
   P.markSites(s,null,[site('L16').id]);
   assert.equal(P.owner(s,site('L16').id),undefined);
   assert.equal(P.mapIssue(s,site('L16').id),null);
+});
+
+test('Older territory layers gain missing alliances once and preserve custom tags and pins',()=>{
+  const old=P.defaults();
+  old.territories=[
+    {tag:'r3d',sites:P.parseSites('C1')},{tag:'neti',sites:P.parseSites('A3')},
+    {tag:'XYZ',sites:P.parseSites('C3')},{tag:'SFeO',sites:P.parseSites('E3')}
+  ];
+  const migrated=P.loadPlan(structuredClone(old));
+  assert.deepEqual(migrated.territories,[...old.territories,{tag:'oth',sites:[]},{tag:'ig3m',sites:[]}]);
+  assert.deepEqual(P.loadPlan(structuredClone(migrated)),migrated);
+  assert.equal(P.isDefaultTerritory('XYZ'),false);
+  assert.equal(P.isDefaultTerritory('SFeO'),true);
+  const fresh=P.defaults();
+  for(const [tag,ref] of [['sfeo','B2'],['oth','A5'],['ig3m','C5']]){
+    P.markSites(fresh,tag,P.parseSites(ref));
+    assert.equal(P.owner(fresh,site(ref).id),tag);
+    assert.equal(P.mapIssue(fresh,site(ref).id).code,'marked');
+  }
+  assert.deepEqual(P.forecast(fresh),P.forecast(P.defaults()));
+  assert.deepEqual(P.loadPlan(JSON.parse(JSON.stringify(fresh))),fresh);
 });
 
 test('Territory survives JSON and older plans. Duplicate, invalid and unsafe tags or pins are rejected.',()=>{

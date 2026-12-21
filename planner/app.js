@@ -129,7 +129,7 @@ function paintTerritoryTools(){
   $('markLabel').textContent=tr('addSites',marking);
   $('markSummary').textContent=tr('territoryCount',marking,group.sites.length);
   $('clearMarks').disabled=!group.sites.length;
-  $('removeTag').hidden=index<2;
+  $('removeTag').hidden=P.isDefaultTerritory(group.tag);
   $('markList').innerHTML=group.sites.length?group.sites.map(id=>{
     const n=P.nodes.get(id),conflict=blocked.find(b=>b.ref===n.ref);
     return `<div class="markSite"><span><b>${n.ref}</b> · ${n.name} ${n.level?'L'+n.level:''}

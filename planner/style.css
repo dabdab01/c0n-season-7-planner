@@ -287,13 +287,19 @@ dialog:has(#warForm){width:min(580px,95vw);scroll-padding:130px 0 80px}
 .marking #maptools>:not(#markTools),.marking .mapfoot>:not(#markHint),.marking+aside>:not(#markPanel){display:none}
 .marking #markTools,.marking .mapfoot #markHint{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
 .marking #maptools{min-width:0}
-#markTeams{display:flex;gap:5px;overflow:auto;scrollbar-width:thin;min-width:0;padding:3px}
+#markTeams{display:flex;flex-wrap:wrap;gap:5px;max-height:90px;overflow:auto;scrollbar-width:thin;min-width:0;padding:3px}
 #markTeams button{font-size:13px;border:1px solid #dad6c9;padding:9px;border-radius:6px;color:var(--inkTag);flex:none}
 #markTeams i{display:block;width:9px;height:9px;border-radius:2px;background:currentColor}
 #markTeams button[aria-pressed=true]{color:white;background:var(--inkTag);border-color:var(--inkTag)}
 #markTeams small{font-size:11px;font-weight:500}
 #newTag{flex:none;border:1px solid #b8c4c1}
 #markDone{margin-left:auto;font-size:13px;background:var(--mark);padding:10px 12px}
+@media(max-width:600px){
+  #markTools #markTeams button{padding:8px 6px;font-size:12px;gap:4px}
+  #markTools #markTeams{flex:1;max-height:85px}
+  #markTools #markDone{padding:10px}
+}
+@media(max-width:425px){#markTeams small{display:none}}
 #markHint{color:var(--mark);font-weight:600}
 #hits path.markable{cursor:crosshair}
 #hits path.markable:hover,#hits path.markable:focus-visible{stroke:var(--mark);fill:#fff3;stroke-width:3}

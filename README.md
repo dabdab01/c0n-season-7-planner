@@ -15,7 +15,7 @@ Ask a C0N or 9q6 officer for the shared login. Select the exit icon beside **Pla
 
 **Access scope.** The browser checks the shared login locally. It discourages casual visitors. The app source and opening routes are public. Keep sensitive information out of this repository.
 
-**Mark other alliances’ territory.** Select **Territory**, choose **r3d** or **neti**, then tap sites to mark them. Tap again to unmark. You can also enter grid labels separated by commas, paste one copied X and Y pair or use **+** to add another tag. Choose **Done** to resume route editing. New alliances start with an empty map.
+**Mark other alliances’ territory.** Select **Territory**, choose **r3d**, **neti**, **sfeo**, **oth** or **ig3m**, then tap sites to mark them. Tap again to unmark. You can also enter grid labels separated by commas, paste one copied X and Y pair or use **+** to add another tag. Choose **Done** to resume route editing. New alliances start with an empty map.
 
 Markers apply to every plan in this browser. The planner flags overlaps with existing routes and excludes marked tiles from new captures and suggestions. Markers never change either alliance’s planned stops or rank. Use **Plan files** to share a marked PNG or editable JSON. Edits stay local until you share a file.
 

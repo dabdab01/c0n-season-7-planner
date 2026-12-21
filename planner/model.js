@@ -42,7 +42,9 @@ const Planner = (function (geo,tr) {
   const ids=new Map([...nodes.values()].map(n=>[n.ref,n.id]));
   // One ownership overlay for the warzone, independent of all proposed routes.
   // An officer can record a conflict without destroying a saved route.
-  const territoryDefaults=()=>['r3d','neti'].map(tag=>({tag,sites:[]}));
+  const territoryTags=['r3d','neti','sfeo','oth','ig3m'];
+  const isDefaultTerritory=tag=>territoryTags.includes(tag.toLowerCase());
+  const territoryDefaults=()=>territoryTags.map(tag=>({tag,sites:[]}));
   function validateTerritories(list){
     if(!Array.isArray(list)||!list.length)throw Error(tr('badTerritory'));
     const names=new Set(teams.map(tag=>tag.toLowerCase())),sites=new Set();
@@ -130,7 +132,11 @@ const Planner = (function (geo,tr) {
     if(saved&&!Object.hasOwn(saved,'territories')){
       saved={...saved,territories:current?.territories??territoryDefaults()};
     }
-    return validate(saved);
+    validate(saved);
+    // Append new tags so older marks retain their spelling, order and colors.
+    const existing=new Set(saved.territories.map(a=>a.tag.toLowerCase()));
+    const missing=territoryDefaults().filter(a=>!existing.has(a.tag));
+    return missing.length?{...saved,territories:saved.territories.concat(missing)}:saved;
   }
   // The plus-shaped strongholds touch their four city corners, and other
   // strongholds horizontally/vertically. A link may branch from an earlier stop.
@@ -486,6 +492,6 @@ const Planner = (function (geo,tr) {
     return s;
   }
   return {teams,days,battles,tiers,checkCampaign,resolveBattle,meritRank,reward,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,loadPlan,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate,
-    validateTerritories,owner,markSites,parseSites,mapIssue};
+    isDefaultTerritory,validateTerritories,owner,markSites,parseSites,mapIssue};
 })(typeof module==='undefined'?geography:require('./geography.js'),typeof module==='undefined'?tr:require('./messages.js'));
 if(typeof module!=='undefined')module.exports=Planner;
