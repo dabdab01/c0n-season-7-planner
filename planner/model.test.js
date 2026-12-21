@@ -37,9 +37,71 @@ test('Branches work from earlier stops, with separate eight-site limits', () => 
   r[0].push(...['J12','J8','I1','I3'].map(stop));
   P.validate(s);
   assert.equal(me(s).stops.at(-2).parent, 0);
-  assert.match(P.check(r,0,site('J2').id), /Eight cities/);
-  assert.match(P.check(r,0,site('I5').id), /Eight strongholds/);
+  assert.match(P.check(r,0,site('J2').id), /C0N has 8\/8 cities.*up to 8 cities at once/);
+  assert.match(P.check(r,0,site('I5').id), /C0N has 8\/8 strongholds.*up to 8 strongholds at once/);
   assert.deepEqual(P.options(s), []);
+});
+
+test('The eighth city is legal for both alliances and only a ninth city is blocked', () => {
+  const s=P.defaults();
+  for(const [t,refs] of [['J12','J8','J6','I1'],['P12','P8','P6','Q1']].entries()){
+    for(const ref of refs.slice(0,2)){
+      assert.equal(P.issue(s.north,t,site(ref).id),null);
+      s.north[t].push(stop(ref));
+    }
+    const issue=P.issue(s.north,t,site(refs[2]).id);
+    assert.equal(issue.code,'full');
+    assert.ok(issue.message.includes(P.teams[t]+' has 8/8 cities'));
+    assert.match(issue.hint,/strongholds.*separate/);
+    assert.equal(P.issue(s.north,t,site(refs[3]).id),null);
+    assert.equal(P.issue(s.north,t,site(refs[0]).id).code,'duplicate');
+    assert.equal(P.issue(s.north,t,s.north[1-t][1].id).code,'partner');
+  }
+  P.validate(s);
+  assert.equal(P.count(s.south[0],'C'),6);
+});
+
+test('Full strongholds leave cities available and explain what to change', () => {
+  const s=P.defaults();
+  s.north[0].push(stop('I1'),stop('I3'));
+  assert.equal(P.issue(s.north,0,site('J12').id),null);
+  assert.equal(P.issue(s.north,1,site('Q1').id),null);
+  const full=P.issue(s.north,0,site('I5').id);
+  assert.equal(full.title,'Stronghold limit reached');
+  assert.match(full.hint,/cities.*separate/);
+  assert.equal(P.issue(s.north,0,site('M13').id).code,'landmark');
+  assert.equal(P.replacements(s,site('A25').id).length,0);
+  assert.equal(P.replacements(s,site('O1').id).length,0);
+});
+
+test('Swap previews are read-only, preserve waits and exclude broken connections', () => {
+  for(const [a,b,target] of [['J12','J8','J6'],['I1','I3','I5']]){
+    const s=P.defaults();
+    s.north[0].push(stop(a),stop(b));
+    s.north[0].at(-1).wait=3;
+    const before=structuredClone(s);
+    const swaps=P.replacements(s,site(target).id);
+    assert.ok(swaps.some(r=>r.old.ref===b));
+    assert.ok(!swaps.some(r=>r.index<=1));
+    for(const {index,after} of swaps){
+      const trial=structuredClone(s);
+      trial.north[0][index].id=site(target).id;
+      P.validate(trial);
+      assert.deepEqual(me(trial),after);
+      assert.equal(after.stops.at(-1).wait,3);
+      assert.equal(after.stops.length,14);
+    }
+    assert.deepEqual(s,before);
+  }
+});
+
+test('Bad imports identify the offending alliance, plan, stop, tile and rule', () => {
+  const s=P.defaults();
+  s.north[1].push(...['P12','P8','P6'].map(stop));
+  assert.throws(()=>P.validate(s),/North · 9q6 · Stop 15 · P6.*8\/8 cities/);
+  s.north=P.preset('north');
+  s.south[0].push(null);
+  assert.throws(()=>P.validate(s),/South · C0N · Stop 13.*missing/);
 });
 
 test('Capture schedules honor noon unlocks and separate daily limits', () => {
@@ -48,6 +110,12 @@ test('Capture schedules honor noon unlocks and separate daily limits', () => {
     [3,6,10,13,17,20].map(d=>(d-1)*24+18));
   assert.deepEqual(P.timing(['K1','K3','K5','K7'].map(stop),1).map(n=>n.hour),[1,2,25,26]);
   assert.deepEqual(P.timing(['J2','L2','N2'].map(stop),1).map(n=>n.hour),[61,62,73]);
+  const third=P.timing(['K1','K3','K5'].map(stop),6)[2];
+  assert.deepEqual([third.start,third.dailyWait,third.hour],[24,12,30]);
+  const cities=P.timing(['J2','L2','N2'].map(stop),6);
+  assert.deepEqual(cities.map(n=>n.start),[60,66,72]);
+  assert.equal(cities[2].dailyWait,0);
+  assert.equal(P.timing(['J2','L2','N2'].map(stop),1)[2].dailyWait,10);
 });
 
 test('Only held city hours earn dust, strongholds do not directly produce it', () => {

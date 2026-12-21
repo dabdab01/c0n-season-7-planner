@@ -99,11 +99,12 @@ const Atlas = (() => {
     let highlights='', paths='';
     const routes=s[s.active];
     tiles.forEach((tile,id)=>{
-      const enabled=!Planner.check(routes,s.team,id);
-      const mine=routes[s.team].some(stop=>stop.id===id);
-      tile.setAttribute('class',enabled?'possible':mine?'owned':'');
-      tile.setAttribute('tabindex',enabled||mine?'0':'-1');
-      tile.setAttribute('aria-label',label(Planner.nodes.get(id))+(mine?' · Edit capture':enabled?' · Add capture':''));
+      const issue=Planner.issue(routes,s.team,id), enabled=!issue;
+      const mine=issue?.code==='duplicate', node=Planner.nodes.get(id);
+      const full=issue?.code==='full'&&routes[s.team].some(stop=>Planner.touches(node,Planner.nodes.get(stop.id)));
+      tile.setAttribute('class',enabled?'possible':mine?'owned':full?'at-limit':'');
+      tile.setAttribute('tabindex',enabled||mine||full?'0':'-1');
+      tile.setAttribute('aria-label',label(node)+(mine?' · Edit capture':enabled?' · Add capture':full?' · '+issue.title+' · Check swaps':' · '+issue.title));
       if(enabled)highlights+=`<path d="${footprint(Planner.nodes.get(id))}" fill="#fff" opacity=".34" stroke="${tones[s.team]}" stroke-width="3" stroke-dasharray="5 4"/>`;
     });
     forecasts.forEach(({stops},t)=>{

@@ -51,7 +51,7 @@ function rewind(back){
 }
 function choose(change,view=false){state={...state,...change};render(view)}
 function show(title,markup){
-  $('tip').hidden=true;
+  $('tip').hidden=true;$('message').hidden=true;
   $('mtitle').textContent=title;$('mbody').innerHTML=markup;
   $('modal').setAttribute('aria-labelledby','mtitle');
   if(!$('modal').open)$('modal').showModal();
@@ -110,16 +110,68 @@ function render(move=false){
     const target=r['top'+n], gap=me.gold-target;
     return `<div class="margin" title="${target===null?'':comma(target)+' Gold Dust'}">Top ${n} ${r.partial?'in sample':''}<strong>${target===null?'More rivals needed':gap===0?'Tied at cutoff':short(Math.abs(gap))+(gap>0?' ahead':' short')}</strong></div>`;
   }).join('');
-  const cityCount=stops.filter(n=>n.k==='C').length;
-  $('counts').innerHTML=`<b>${cityCount}/8</b> cities &nbsp; · &nbsp; <b>${stops.length-cityCount}/8</b> strongholds &nbsp; · &nbsp; Server time`;
+  $('counts').innerHTML=Object.entries(P.limits).map(([k,limit])=>{
+    const used=P.count(own(),k),full=used===limit.held;
+    return `<span class="${full?'full':''}"><b>${used}/${limit.held}</b> ${limit.plural}${full?' full':''}</span>`;
+  }).join('');
   $('stops').innerHTML=stops.length?stops.map((n,i)=>
     `<button class="stop" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
       <span>L${n.level} ${n.name.toLowerCase()}<span class="sub">${n.ref} ${n.parent>=0?' · From '+stops[n.parent].ref:''}</span></span>
-      <span class="when">${n.hour>=1176?'Past deadline':clock(n.hour)}<span class="sub">${n.wait?'+'+n.wait+'h wait · ':''}${n.rate?'+'+n.rate+' dust/h':'Mithril'}</span></span>${icon('next')}</button>`).join('')
+      <span class="when">${n.hour>=P.days*24?'Past deadline':clock(n.hour)}<span class="sub">${n.wait?'+'+n.wait+'h wait · ':''}${n.rate?'+'+n.rate+' dust/h':'Mithril'}</span>${n.dailyWait?'<span class="sub wait">Daily limit · +'+n.dailyWait+'h</span>':''}</span>${icon('next')}</button>`).join('')
     :'<p class="empty">Select a stronghold on the outer edge to begin.</p>';
   Atlas.paint(state,data);
   if(move)frame(false);
   save();
+}
+function gameRules(){
+  const t=team();
+  const rows=Object.entries(P.limits).map(([k,limit])=>{
+    const total=P.count(own(),k);
+    return `<div><strong class="${total===limit.held?'full':''}">${total}/${limit.held} ${limit.plural}</strong>${limit.daily} ${limit.action} per server day</div>`;
+  }).join('');
+  show('Season 7 game rules',`<p>${teams[t]} · ${state.active==='north'?'North opening':'South backup'} · Server time</p>
+    <div class="rulesummary">${rows}</div>
+    <h3>Holding territory</h3>
+    <p>Each alliance can hold up to ${P.limits.C.held} cities and ${P.limits.S.held} Digging Strongholds at once. The limits are separate. When one fills up, select another tile of that kind to see possible swaps.</p>
+    <h3>Daily limits</h3>
+    <p>Only daily limits reset at 00:00 server time. The planner moves an extra attempt to the next reset and marks the wait in Capture order. It assumes each declaration succeeds.</p>
+    <h3>Starting and connecting</h3>
+    <p>Start at a level 1 Digging Stronghold on the edge and expand from your own territory. Each tile can belong to only one alliance. Temples and other landmarks are shown for reference.</p>
+    <p>Check <b>Alliance → Alliance City</b> in game for actual holdings and remaining attempts. <a href="https://www.lastwartutorial.com/season-7-return-to-the-golden-realm/" target="_blank" rel="noopener">Season 7 guide</a></p>`);
+}
+$('rules').onclick=gameRules;
+function blocked(problem,node){
+  const t=team(),me=data[t],full=problem.code==='full';
+  const choices=full&&node?P.replacements(state,node.id):[];
+  const label=node?teams[t]+' · '+Atlas.label(node)+' · Not added':teams[t]+' · Season 7';
+  let recovery='';
+  if(choices.length){
+    recovery=`<h3>Swap a planned stop for ${node.ref}</h3>
+      <p>These swaps keep your route connected and preserve extra waits. Select one to apply it. You can undo the change.</p>
+      <div id="swaps">${choices.map(({index,old,after},i)=>{
+        const change=after.gold-me.gold;
+        return `<button class="option" data-swap="${i}">
+          <span>${old.ref} → ${node.ref}<span class="sub">Stop ${index+1} · L${old.level} → L${node.level}</span></span>
+          <span>${rank(after.rank)}<span class="sub">${change===0?'No dust change':(change>0?'+':'')+comma(change)+' dust'}</span></span>
+          <span class="add">Swap</span></button>`;
+      }).join('')}</div>`;
+  }else if(full){
+    recovery=node?`<p>No single swap keeps every stop connected and on time. Select a numbered stop to shorten the route, then try ${node.ref} again.</p>`:
+      '<p>Select an unplanned city on the map to see possible swaps, or shorten the route by editing a numbered stop.</p>';
+  }
+  show(problem.title,`<div class="rulebox" role="alert"><b>${label}</b>${problem.message}<p>${problem.hint||''}</p></div>
+    ${recovery}
+    <footer><button id="rulelink">Game rules</button><button class="primary" id="backtomap">Back to map</button></footer>`);
+  $('rulelink').onclick=gameRules;
+  $('backtomap').onclick=dismiss;
+  if(choices.length)$('swaps').onclick=e=>{
+    const b=e.target.closest('[data-swap]');
+    if(!b)return;
+    const {index,old}=choices[+b.dataset.swap];
+    edit(s=>{s[s.active][t][index].id=node.id});
+    dismiss();
+    msg(old.ref+' → '+node.ref+' · '+rank(data[t].rank)+' · Undo to restore');
+  };
 }
 function preview(id){
   const t=team(), next=structuredClone(state);next[next.active][t].push({id,wait:0});
@@ -131,11 +183,15 @@ function updateTip(id,e){
   const box=$('tip');
   if(box.dataset.id!==id || box.hidden) {
     const n=P.nodes.get(id),index=own().findIndex(x=>x.id===id);
-    let detail=P.check(routes(),team(),id);
+    const problem=P.issue(routes(),team(),id);
+    let detail=problem?.message;
+    if(problem?.code==='full')detail+=' Select to check swaps.';
     if(index>=0)detail='Stop '+(index+1)+' · '+clock(data[team()].stops[index].hour)+' · Select to edit';
     else if(!detail){
       const {result,increase}=preview(id);
-      detail=clock(result.stops.at(-1).hour)+' · +'+short(increase)+' dust · '+rank(result.rank);
+      const last=result.stops.at(-1);
+      detail=last.hour>=P.days*24?'After day '+P.days+' · No production':clock(last.hour)+' · +'+short(increase)+' dust · '+rank(result.rank);
+      if(last.dailyWait)detail+=' · Daily limit adds '+last.dailyWait+'h';
     }
     box.dataset.id=id;
     box.innerHTML=`<b>${Atlas.label(n)}</b><span>${n.k==='C'?n.level*100+' Gold Dust / h':n.k==='S'?'Mithril production':'Reference landmark'}</span><em>${detail}</em>`;
@@ -148,16 +204,21 @@ function updateTip(id,e){
 function selectTile(id){
   const t=team(),i=own().findIndex(stop=>stop.id===id);
   if(i>=0){editStop(i);return}
-  const reason=P.check(routes(),t,id);
-  if(reason){msg(Atlas.label(P.nodes.get(id))+' · '+reason);return}
+  const problem=P.issue(routes(),t,id);
+  if(problem){blocked(problem,P.nodes.get(id));return}
   const before=data[t].gold;
   edit(s=>s[s.active][t].push({id,wait:0}));
   $('stops').scrollTop=$('stops').scrollHeight;
-  msg(Atlas.label(P.nodes.get(id))+' added · +'+comma(data[t].gold-before)+' Gold Dust');
+  const last=data[t].stops.at(-1),limit=P.limits[last.k];
+  const full=P.count(own(),last.k)===limit.held;
+  msg(Atlas.label(last)+' added · +'+comma(data[t].gold-before)+' Gold Dust'+(full?' · '+limit.held+'/'+limit.held+' '+limit.plural+' full':'')+
+    (last.dailyWait?' · Daily limit adds '+last.dailyWait+'h':''));
 }
 function editStop(i) {
   const t=team(),stop=data[t].stops[i],remaining=own().length-i;
   show(teams[t]+' · '+Atlas.label(stop),`<p>Stop ${i+1} of ${own().length} · ${clock(stop.hour)} server time. ${stop.rate?stop.rate+' Gold Dust per hour while held.':'This stronghold provides Mithril and a territory link.'}</p>
+    ${stop.dailyWait?`<div class="rulebox"><b>Daily limit · ${stop.dailyWait}h wait</b>Each alliance gets ${P.limits[stop.k].daily} ${P.limits[stop.k].action} per server day. This attempt waits for reset at ${clock(stop.start-stop.wait)}.</div>`:''}
+    ${stop.opens?'<p>Level '+stop.level+' cities open on '+clock(stop.opens)+' server time.</p>':''}
     <form id="stopform"><label>Extra wait before capture, hours<input type="number" id="delay" min="0" max="1176" value="${stop.wait}" required></label>
     <p id="diff"></p>
     <footer><button class="minor danger" type="button" id="trim">${remaining===1?'Remove stop':'Remove last '+remaining+' stops'}</button><button class="primary">Apply delay</button></footer></form>`);
@@ -165,7 +226,9 @@ function editStop(i) {
   $('delay').oninput=()=>{
     if(!$('delay').validity.valid)return;
     const copy=structuredClone(state);apply(copy);const pred=P.forecast(copy)[t];
-    $('diff').textContent='New arrival '+clock(pred.stops[i].hour)+' · '+comma(pred.gold)+' final Gold Dust · '+rank(pred.rank);
+    const late=pred.stops.filter(n=>n.hour>=P.days*24).length;
+    $('diff').textContent='New arrival '+clock(pred.stops[i].hour)+' · '+comma(pred.gold)+' final Gold Dust · '+rank(pred.rank)+
+      (late?' · '+late+' stop'+(late===1?' falls':'s fall')+' after day '+P.days+' and will earn no dust.':'');
   };
   $('delay').oninput();
   $('stopform').onsubmit=e=>{e.preventDefault();edit(apply);dismiss()};
@@ -175,9 +238,8 @@ function compareCities(){
   const t=team(),current=data[t], choices=P.options(state);
   const title=teams[t]+' · Compare cities';
   if(!choices.length){
-    const full=current.stops.filter(n=>n.k==='C').length>=8;
-    show(title,full?'<p>All eight city slots are taken. Select an existing stop to shorten the route and try a different city.</p>':
-      '<p>No connected city can be added before day 49 ends. Try another stronghold or shorten the current route.</p>');
+    if(P.count(own(),'C')===P.limits.C.held){blocked(P.limitIssue(t,'C'));return}
+    show(title,'<p>No connected city can be added before day 49 ends. Try another stronghold or shorten the current route.</p>');
     return;
   }
   const group=(heading,indices)=>{
@@ -303,19 +365,24 @@ function files(){
 $('import').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;e.target.value='';
   try{
-    if(f.size>500000)throw Error();
+    if(f.size>500000)throw Error('The plan exceeds the 500 KB file limit.');
     const obj=JSON.parse(await f.text());
-    if(obj.format!==key)throw Error();
+    if(obj?.format!==key)throw Error('Choose a JSON file exported with Plan files → Save editable plan.');
     P.validate(obj.state);
     edit(s=>{for(const k of Object.keys(P.defaults()))s[k]=obj.state[k]},true);dismiss();msg('Plan restored. Use Undo to go back.');
-  }catch{show('Could not open plan','<p>Choose a valid JSON file saved by this app. Your current plan is unchanged.</p>')}
+  }catch(err){
+    const detail=err instanceof SyntaxError?'This file contains invalid JSON. Export a fresh copy from Plan files.':err.message;
+    show('Could not open plan',`<div class="rulebox"><b>Your current plan is unchanged.</b>${clean(detail)}</div>
+      <footer><button id="rulelink">Game rules</button><button class="primary" id="retry">Choose another file</button></footer>`);
+    $('rulelink').onclick=gameRules;$('retry').onclick=()=>$('import').click();
+  }
 };
 $('guide').onclick=()=>show('Using the map',`<h3>Plan one alliance at a time</h3>
   <p>C0N is teal and 9q6 is pink. Select either name to change its route. Day 1 is Dec 21, 2026. Select a highlighted tile to add it. Hover for a forecast before adding.</p>
   <p>Numbers on planned tiles show capture order. Circles are strongholds and squares are cities. On unplanned tiles the small numbers show building levels. Letters and numbers along the edges are local grid references.</p>
   <h3>Try a different route</h3>
   <p>Select a stop to delay it or remove it and everything after it. You can branch from earlier territory. Use Clear route for a fresh start. Undo and redo also work with keyboard shortcuts.</p>
-  <p>Each side can hold eight cities and eight strongholds with two daily captures of each kind. Special landmarks are for reference. Check ownership and eligibility in game.</p>
+  <p>Open <b>Game rules</b> under Capture order for each alliance’s holding and daily limits. Times use the server clock. If a category is full, select another tile of the same kind to preview swaps.</p>
   <h3>Compare the outcomes</h3>
   <p>The default paths are symmetric. Try adding J12 and J8 to the original C0N north plan to test two additional cities. Check the live map before committing.</p>
   <p>Rank is a scenario, and equal production can give equal ranks. Open Assumptions for the simulated field or enter rival scores. Use Plan files to export the map.</p>

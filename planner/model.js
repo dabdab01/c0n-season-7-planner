@@ -2,6 +2,11 @@
 const Planner = (function (geo) {
   const teams = ['C0N', '9q6'];
   const days = 49;
+  // Season 7 > Alliance City. Each alliance has two independent quotas.
+  const limits = {
+    C:{held:8, daily:2, plural:'cities', action:'city war declarations'},
+    S:{held:8, daily:2, plural:'strongholds', action:'Digging Stronghold captures'}
+  };
   const unlock = [0, 3, 6, 10, 13, 17, 20];
   const center = [0,15,45,90,150,225,315,425,555,705,905,1115,1335,1565,1805,2055,2315,2585,2865,3165].map(n => n * 1000);
   const battles = [24,27,31,34,38,41,45,48];
@@ -31,15 +36,35 @@ const Planner = (function (geo) {
     const dx=Math.abs(a.x-b.x), dy=Math.abs(a.y-b.y);
     return a.k!==b.k ? dx===1 && dy===1 : a.k==='S' && dx+dy===2;
   }
-  function check(routes,t,id) {
+  function count(route,k) {
+    return route.filter(stop=>nodes.get(stop.id).k===k).length;
+  }
+  function limitIssue(t,k) {
+    const {held,plural}=limits[k], other=limits[k==='C'?'S':'C'];
+    return {code:'full',title:names[k]+' limit reached',
+      message:teams[t]+' has '+held+'/'+held+' '+plural+' planned. Each alliance can hold up to '+held+' '+plural+' at once.',
+      hint:'The '+other.held+' slots for '+other.plural+' are separate. Waiting for reset won’t free a slot.'};
+  }
+  function issue(routes,t,id) {
     const n=nodes.get(id), own=routes[t];
-    if (!n || !['C','S'].includes(n.k)) return 'Choose a city or stronghold for this route.';
-    if (routes[1-t].some(s=>s.id===id)) return teams[1-t]+' already uses this tile.';
-    if (own.some(s=>s.id===id)) return 'This tile is already on your route.';
-    if (!own.length && (n.k!=='S'||n.level!==1)) return 'Start with a level 1 stronghold on the edge.';
-    if (own.filter(s=>nodes.get(s.id).k===n.k).length>=8) return n.k==='S'?'Eight strongholds already planned.':'Eight cities already planned.';
-    if (own.length && !own.some(s=>touches(n,nodes.get(s.id)))) return 'Choose a tile touching your current territory.';
-    return '';
+    if (!n) return {code:'unknown',title:'Unknown tile',message:'This tile is missing from the Season 7 map.'};
+    if (!limits[n.k]) return {code:'landmark',title:'Map landmark',
+      message:'Choose a city or stronghold for this route.',
+      hint:n.k==='T'?'Temples use the separate Temple Conquest event.':'The planner shows this landmark for navigation only.'};
+    if (routes[1-t].some(s=>s.id===id)) return {code:'partner',title:'Tile already reserved',
+      message:teams[1-t]+' already uses '+n.ref+' in this plan. Only one alliance can hold a tile at a time.',
+      hint:'Choose a different tile or edit the other alliance’s route first.'};
+    if (own.some(s=>s.id===id)) return {code:'duplicate',title:'Repeated stop',message:n.ref+' is already on this route. Each tile takes one slot.'};
+    if (!own.length && (n.k!=='S'||n.level!==1)) return {code:'start',title:'Choose a starting stronghold',
+      message:'Start with a level 1 stronghold on the edge of the map.',hint:'Choose a highlighted stronghold along the outer border.'};
+    if (count(own,n.k)>=limits[n.k].held) return limitIssue(t,n.k);
+    if (own.length && !own.some(s=>touches(n,nodes.get(s.id)))) return {code:'gap',title:'Territory must connect',
+      message:'Choose a tile touching territory already planned for '+teams[t]+'.',
+      hint:'Follow the highlighted tiles to connect to '+n.ref+'. The other alliance’s territory cannot provide the link.'};
+    return null;
+  }
+  function check(routes,t,id) {
+    return issue(routes,t,id)?.message || '';
   }
   function timing(route,pace) {
     const slots={C:[],S:[]};
@@ -47,14 +72,17 @@ const Planner = (function (geo) {
     return route.map((stop,i) => {
       const n=nodes.get(stop.id), taken=slots[n.k];
       const opens=n.k==='C'?(unlock[n.level]-1)*24+12:0;
-      // Once two captures of this kind fall in one server day, start the
-      // next attempt no earlier than reset. No future score for late stops.
-      const reset=taken.length>=2 ? (Math.floor(taken.at(-2)/24)+1)*24 : 0;
-      clock=Math.max(clock,opens,reset)+pace+stop.wait;
-      taken.push(clock);
+      // Cities count at war declaration. Strongholds count at capture.
+      const daily=limits[n.k].daily;
+      const reset=taken.length>=daily ? (Math.floor(taken.at(-daily)/24)+1)*24 : 0;
+      const ready=Math.max(clock,opens);
+      const dailyWait=Math.max(0,reset-ready);
+      const start=ready+dailyWait+stop.wait;
+      clock=start+pace;
+      taken.push(n.k==='C'?start:clock);
       let parent=i-1;
       while(parent>=0 && !touches(nodes.get(route[parent].id),n)) parent--;
-      return {...n,wait:stop.wait,hour:clock,parent,rate:n.k==='C'?n.level*100:0};
+      return {...n,wait:stop.wait,hour:clock,parent,rate:n.k==='C'?n.level*100:0,opens,start,dailyWait};
     });
   }
   function level(dust) {
@@ -102,7 +130,7 @@ const Planner = (function (geo) {
       for(const l of [...profile].map(Number)){
         if(zone===0 && supply[l]--<=0)continue;
         const delay=Math.max(1,3+zone*4+i*3+pace);
-        const reset=stops.length>=2 ? (Math.floor(stops.at(-2).hour/24)+1)*24 : 0;
+        const reset=stops.length>=limits.C.daily ? (Math.floor(stops.at(-limits.C.daily).hour/24)+1)*24 : 0;
         const hour=Math.max((unlock[l]-1)*24+12+delay,(stops.at(-1)?.hour??0)+8,reset);
         stops.push({hour,rate:l*100});
       }
@@ -153,7 +181,7 @@ const Planner = (function (geo) {
   function options(s) {
     const routes=s[s.active], t=s.team;
     const open=[...nodes.values()].filter(n=>n.k==='C'&&!check(routes,t,n.id));
-    const free=8-routes[t].filter(n=>nodes.get(n.id).k==='C').length;
+    const free=limits.C.held-count(routes[t],'C');
     const result=[];
     function candidate(picks){
       const next={...s,[s.active]:routes.map((r,i)=>i===t?r.concat(picks.map(n=>({id:n.id,wait:0}))):r)};
@@ -168,6 +196,26 @@ const Planner = (function (geo) {
       }
     });
     return result.filter(item=>item.after.stops.at(-1).hour<days*24).sort((a,b)=>b.after.gold-a.after.gold);
+  }
+  // A replacement keeps all other stops, their order and the slot's wait.
+  // Replay the reservations in order so later branches cannot be stranded.
+  function replacements(s,id) {
+    const t=s.team, routes=s[s.active], node=nodes.get(id);
+    if(issue(routes,t,id)?.code!=='full')return [];
+    const choices=[];
+    routes[t].forEach((stop,index)=>{
+      const old=nodes.get(stop.id);
+      if(old.k!==node.k)return;
+      const next=routes.map((r,a)=>a===t?[]:r);
+      for(const [i,existing] of routes[t].entries()){
+        const candidate=i===index?{...existing,id}:existing;
+        if(check(next,t,candidate.id))return;
+        next[t].push(candidate);
+      }
+      const after=forecast({...s,[s.active]:next})[t];
+      if(after.stops.at(-1).hour<days*24)choices.push({index,old,after});
+    });
+    return choices.sort((a,b)=>b.after.gold-a.after.gold);
   }
   function validate(s) {
     const bounded=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
@@ -184,15 +232,19 @@ const Planner = (function (geo) {
       if(!Array.isArray(s[dir])||s[dir].length!==2)throw Error('Two routes are required.');
       s[dir].forEach((route,t)=>{
         if(!Array.isArray(route)) throw Error('Invalid route.');
-        for(const stop of route){
-          const reason=check(built,t,stop.id);
-          if(reason||!bounded(stop.wait,0,1176)) throw Error(reason||'Invalid delay.');
+        for(const [i,stop] of route.entries()){
+          const reason=check(built,t,stop?.id);
+          if(reason||!bounded(stop.wait,0,days*24)){
+            const ref=nodes.get(stop?.id)?.ref;
+            const where=[dir==='north'?'North':'South',teams[t],'Stop '+(i+1),ref].filter(Boolean).join(' · ');
+            throw Error(where+'. '+(reason||'Delay must be a whole number of hours from 0 to '+days*24+'.'));
+          }
           built[t].push(stop);
         }
       });
     }
     return s;
   }
-  return {teams,days,battles,center,profiles,nodes,preset,defaults,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
+  return {teams,days,battles,center,profiles,nodes,limits,count,limitIssue,issue,replacements,preset,defaults,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
 })(typeof module==='undefined'?geography:require('./geography.js'));
 if(typeof module!=='undefined')module.exports=Planner;

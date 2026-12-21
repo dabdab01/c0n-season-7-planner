@@ -15,6 +15,10 @@ Ask a C0N or 9q6 officer for the shared login. Select the exit icon beside **Pla
 3. Under **Assumptions**, raise simulated rivals' final Gold Dust by 5% and check how the new route holds up. Use **Undo** to reverse each change.
 4. **Plan files** lets you download a PNG or exchange editable JSON plans. Changes are saved in the current browser when local storage is available. The app does not send your edits or leaderboard readings to a server.
 
+## Capture limits
+
+Open **Game rules** under **Capture order** to see the selected alliance’s limits. Each alliance can hold [8 cities and 8 Digging Strongholds separately](https://www.lastwartutorial.com/season-7-return-to-the-golden-realm/). Trying to add a ninth opens a rule explanation and shows swaps that keep the remaining stops connected. The route stays unchanged until you choose **Swap**. The planner marks waits for the daily limit of two city war declarations or two stronghold captures.
+
 ## Interpreting estimates
 
 **The rank is simulated.** Both planned alliances and 110 hypothetical rivals form the starting comparison across eight warzones. The model estimates hourly production from city levels, capture times and Alliance Center growth. It assumes that captured cities are held until the end of day 49. A range for tied scores covers all tied positions.
