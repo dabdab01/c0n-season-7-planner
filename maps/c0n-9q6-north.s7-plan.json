@@ -1,0 +1,218 @@
+{
+  "format": "last-war-s7-plan",
+  "version": 1,
+  "name": "823 C0N + 9q6 - North opening",
+  "exportedAt": "2026-12-21T07:42:08Z",
+  "snapshot": {
+    "version": 1,
+    "map": "season7",
+    "plan": {
+      "alliances": [
+        {
+          "id": "plan-mxwys3i8-0cb49y",
+          "name": "C0N",
+          "color": "#00899A",
+          "sites": [
+            {
+              "id": "0-28",
+              "note": "C0N / North opening / 1 of 12 / L1 stronghold",
+              "parent": null
+            },
+            {
+              "id": "2-26",
+              "note": "C0N / North opening / 2 of 12 / L1 city",
+              "parent": null
+            },
+            {
+              "id": "4-28",
+              "note": "C0N / North opening / 3 of 12 / L2 stronghold",
+              "parent": null
+            },
+            {
+              "id": "6-26",
+              "note": "C0N / North opening / 4 of 12 / L2 city",
+              "parent": null
+            },
+            {
+              "id": "8-28",
+              "note": "C0N / North opening / 5 of 12 / L3 stronghold",
+              "parent": null
+            },
+            {
+              "id": "10-26",
+              "note": "C0N / North opening / 6 of 12 / L3 city",
+              "parent": null
+            },
+            {
+              "id": "12-28",
+              "note": "C0N / North opening / 7 of 12 / L4 stronghold",
+              "parent": null
+            },
+            {
+              "id": "14-26",
+              "note": "C0N / North opening / 8 of 12 / L4 city",
+              "parent": null
+            },
+            {
+              "id": "16-28",
+              "note": "C0N / North opening / 9 of 12 / L5 stronghold",
+              "parent": null
+            },
+            {
+              "id": "18-26",
+              "note": "C0N / North opening / 10 of 12 / L5 city",
+              "parent": null
+            },
+            {
+              "id": "20-28",
+              "note": "C0N / North opening / 11 of 12 / L6 stronghold",
+              "parent": null
+            },
+            {
+              "id": "22-26",
+              "note": "C0N / North opening / 12 of 12 / L6 city",
+              "parent": null
+            }
+          ],
+          "points": [],
+          "routes": [
+            {
+              "id": "north-C0N",
+              "from": "0-28",
+              "to": "22-26",
+              "stops": [
+                "0-28",
+                "2-26",
+                "4-28",
+                "6-26",
+                "8-28",
+                "10-26",
+                "12-28",
+                "14-26",
+                "16-28",
+                "18-26",
+                "20-28",
+                "22-26"
+              ],
+              "label": "C0N NORTH",
+              "labelPosition": {
+                "x": 1088,
+                "y": 600
+              }
+            }
+          ]
+        },
+        {
+          "id": "plan-mxwysb3f-grgbgc",
+          "name": "9q6",
+          "color": "#D0205D",
+          "sites": [
+            {
+              "id": "0-20",
+              "note": "9q6 / North opening / 1 of 12 / L1 stronghold",
+              "parent": null
+            },
+            {
+              "id": "2-22",
+              "note": "9q6 / North opening / 2 of 12 / L1 city",
+              "parent": null
+            },
+            {
+              "id": "4-20",
+              "note": "9q6 / North opening / 3 of 12 / L2 stronghold",
+              "parent": null
+            },
+            {
+              "id": "6-22",
+              "note": "9q6 / North opening / 4 of 12 / L2 city",
+              "parent": null
+            },
+            {
+              "id": "8-20",
+              "note": "9q6 / North opening / 5 of 12 / L3 stronghold",
+              "parent": null
+            },
+            {
+              "id": "10-22",
+              "note": "9q6 / North opening / 6 of 12 / L3 city",
+              "parent": null
+            },
+            {
+              "id": "12-20",
+              "note": "9q6 / North opening / 7 of 12 / L4 stronghold",
+              "parent": null
+            },
+            {
+              "id": "14-22",
+              "note": "9q6 / North opening / 8 of 12 / L4 city",
+              "parent": null
+            },
+            {
+              "id": "16-20",
+              "note": "9q6 / North opening / 9 of 12 / L5 stronghold",
+              "parent": null
+            },
+            {
+              "id": "18-22",
+              "note": "9q6 / North opening / 10 of 12 / L5 city",
+              "parent": null
+            },
+            {
+              "id": "20-20",
+              "note": "9q6 / North opening / 11 of 12 / L6 stronghold",
+              "parent": null
+            },
+            {
+              "id": "22-22",
+              "note": "9q6 / North opening / 12 of 12 / L6 city",
+              "parent": null
+            }
+          ],
+          "points": [],
+          "routes": [
+            {
+              "id": "north-9q6",
+              "from": "0-20",
+              "to": "22-22",
+              "stops": [
+                "0-20",
+                "2-22",
+                "4-20",
+                "6-22",
+                "8-20",
+                "10-22",
+                "12-20",
+                "14-22",
+                "16-20",
+                "18-22",
+                "20-20",
+                "22-22"
+              ],
+              "label": "9q6 NORTH",
+              "labelPosition": {
+                "x": 1512,
+                "y": 600
+              }
+            }
+          ]
+        }
+      ],
+      "selectedId": "plan-mxwys3i8-0cb49y",
+      "mode": "browse",
+      "setupOpen": true,
+      "workflowVersion": 2
+    },
+    "view": {
+      "zoom": 0.22,
+      "x": 0,
+      "y": 0,
+      "selector": {
+        "level": "all",
+        "kind": "all",
+        "temple": "all"
+      }
+    },
+    "step": 3,
+    "selection": null
+  }
+}

@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#112e2b">
+<title>C0N · Season 7 route planner</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162e2a;--muted:#66736f;--rule:#dfe4df;--accent:#037b72;--paper:#fffefa;--shade:#eef4ef;--gutter:clamp(18px,2vw,34px);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a{touch-action:manipulation}
+button{border:0;background:none;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.25;font-weight:600;white-space:nowrap;transition:color .15s,background-color .15s,opacity .15s}
+button:disabled{opacity:.32;cursor:default}
+button:not(:disabled):hover{color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2ca799;outline-offset:2px}
+button svg,.ico{width:17px;height:17px;flex:none}
+button.icon{width:34px;height:34px;border-radius:7px}
+header,.identity,.actions,.row,#maptools,.teams,.mapfoot,nav,.inline,.legend,.mapfoot span{display:flex;align-items:center}
+header,.row{justify-content:space-between}
+header{background:#112d2b;color:#fffef5;height:76px;gap:18px;padding:0 26px;position:relative;z-index:3}
+.identity{gap:12px;min-width:240px}
+.logo{width:42px}
+h1{font-size:21px;letter-spacing:-.65px;line-height:1.25}
+h1 span{font-size:18px;font-weight:500;letter-spacing:-.4px;margin-left:5px}
+.meta{font-size:10px;color:#bfcec5;font-weight:600;letter-spacing:1.7px;margin-top:3px}
+nav{position:absolute;left:50%;transform:translateX(-50%);background:#0b2220;border:1px solid #34504c;border-radius:10px;padding:4px;gap:2px}
+nav button{color:#bed1cc;font-size:13px;padding:10px 16px;border-radius:6px}
+nav button[aria-pressed=true]{color:white;background:#335550;box-shadow:0 1px 3px #001c1833}
+header button:not(:disabled):hover{color:white;background-color:#345651}
+.actions{gap:4px}
+#saved{color:#b4c9c4;font-size:12px;margin-right:13px;display:flex;align-items:center;gap:6px}
+#transfer{padding:10px 15px;margin-left:12px;border:1px solid #57706b;border-radius:8px;background:#fffcf3;color:#16352f;font-size:13px}
+#transfer:hover{background:#f0d7a0;color:#132925}
+main{height:calc(100vh - 76px);height:calc(100dvh - 76px);display:grid;grid-template-columns:minmax(0,1fr) clamp(382px,31vw,500px)}
+#workspace{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#f1e6ce;position:relative;isolation:isolate}
+#maptools,.mapfoot{padding:0 23px;background:#faf7ef;gap:18px;color:#505c51;min-height:62px;border-bottom:1px solid #bba78066}
+.teams{gap:3px;background:#efece2;border:1px solid #dcdacf;padding:3px;border-radius:9px}
+.teams button{padding:8px 15px;border-radius:6px;font-size:13px}
+.teams i{width:10px;height:10px;border-radius:50%;background:var(--team)}
+#team0{--team:#037b72}#team1{--team:#c03764}
+.teams button[aria-pressed=true]{background:var(--team);color:#fff}
+.teams [aria-pressed=true] i{background:#fff}
+#hint{font-size:13px}
+#compare,#restore{margin-left:auto}
+#compare{font-size:13px;padding:9px 0;color:var(--accent)}
+#compare:hover{text-decoration:underline}
+#guide{flex:none}
+#viewport{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;isolation:isolate;background-color:#eddfbe;background-image:radial-gradient(#96714129 .8px,transparent 1px),radial-gradient(ellipse,#f6e9ce 5%,#edddbe 80%,#e0ceab);background-size:7px 7px,100% 100%}
+#viewport:active{cursor:grabbing}
+#scene{position:absolute;left:0;top:0;transform-origin:0 0;width:1060px;height:1060px;will-change:transform}
+#scene.moving{transition:transform .32s cubic-bezier(.22,.85,.35,1)}
+#atlas{width:100%;height:100%;display:block;animation:reveal .4s ease-out}
+#hits path{cursor:pointer;outline:none}
+#hits path:hover,#hits path:focus-visible{fill:#fff8;stroke:#7b5e38;stroke-width:2.5px}
+#hits path.possible:hover,#hits path.possible:focus-visible{fill:#fff9;stroke:var(--accent);stroke-width:4px}
+#hits path.owned:hover{fill:#fff2;stroke:var(--accent)}
+#zoom{position:absolute;right:18px;bottom:17px;display:flex;flex-direction:column;border:1px solid #baa67e;background:#fffdf5;box-shadow:0 2px 8px #4b3b1821;border-radius:10px}
+#zoom button{height:37px;width:38px}
+#zoom button+button{border-top:1px solid #dddbcd}
+#zoom button:hover{background:#2e4b3911}
+.compass{position:absolute;top:16px;left:18px;text-align:center;color:#705836;font-size:12px;font-weight:bold;pointer-events:none}
+.compass svg{display:block;width:50px}
+#tip,#message{position:absolute;z-index:1;pointer-events:none;padding:12px 15px;font-size:12px;border-radius:8px;color:white;background:#132e2bf5;box-shadow:0 5px 20px #39220e20;max-width:253px}
+#tip b{font-size:14px}#tip span{display:block;color:#d2e1da;margin-top:3px}
+#tip em{display:block;font-size:12px;color:#ffda8a;font-style:normal;margin-top:7px}
+#message{bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:72%;text-align:center;font-weight:600}
+.mapfoot{min-height:48px;gap:22px;border-top:1px solid #bba78066;border-bottom:0;font-size:12px}
+.mapfoot span{gap:7px}
+.mapfoot i,.mapfoot svg{display:inline-block}
+.fort,.city,.temple,.next{width:13px;height:13px}
+.fort{background:#e7cf9f;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);width:16px;height:17px;font:700 11px/17px Arial;text-align:center;color:#614926}
+.city{background:#b6682f;clip-path:polygon(0 14%,23% 14%,23% 35%,38% 35%,38% 8%,62% 8%,62% 35%,77% 35%,77% 14%,100% 14%,100% 100%,0 100%)}
+.temple{background:#8a5979;transform:rotate(45deg);width:10px;height:10px}
+.next{border:1.5px dashed var(--accent);background:#e1eee4}
+aside{min-height:0;display:flex;flex-direction:column;border-left:1px solid #d1cdbe;background:var(--paper);box-shadow:-3px 0 16px #48391808;position:relative;z-index:2;overflow-y:auto}
+#outlook{padding:22px var(--gutter) 18px;border-bottom:1px solid var(--rule);flex:none}
+h2{font-size:20px;font-weight:680;letter-spacing:-.65px}
+.outline,.minor,.primary{font-size:12px;font-weight:600;padding:9px 12px;border:1px solid #d5dcd7;border-radius:7px}
+.outline:hover,.minor:hover,.icon:hover{background:#58635d0c}
+#metrics{margin:18px 0 10px}
+#partner{margin-top:12px;display:flex;color:#037b72;font-size:12px}
+#partner:hover{text-decoration:underline}
+.kicker{font-weight:650;font-size:11px;color:var(--muted);letter-spacing:1.15px;text-transform:uppercase}
+.rankline{display:flex;gap:24px;align-items:flex-start}
+.rankline>div{flex:1}
+.rankline>div+div{border-left:1px solid var(--rule);padding-left:22px}
+.number{font-size:clamp(30px,2.65vw,44px);line-height:1.2;letter-spacing:-1.8px;font-weight:650}
+.rankline>div:first-child .number{color:var(--accent)}
+.sub{font-size:12px;color:var(--muted);font-weight:450;line-height:1.45}
+.rankline .sub{margin-top:4px}
+#plot{margin:16px 0 12px;position:relative}
+#plot svg{width:100%;height:clamp(95px,14.2vh,147px);overflow:visible;display:block}
+#plot .sub{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:7px 0}
+#plot .sub b{color:var(--ink);font-weight:600}
+.curve{animation:plot .45s ease-out}
+#hoverday{position:absolute;z-index:2;background:var(--ink);color:white;font-size:12px;border-radius:6px;top:26px;pointer-events:none;padding:6px 10px}
+#margins{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.margin{border-top:1px solid var(--rule);padding-top:10px;font-size:12px;color:var(--muted)}
+.margin strong{font-size:14px;color:var(--ink);display:block;margin-top:1px}
+#itinerary{display:flex;flex-direction:column;flex:1;min-height:215px;padding:20px var(--gutter) 0}
+#itinerary h2{font-size:17px}
+#counts{font-size:12px;color:var(--muted);margin-top:4px;padding-bottom:13px}
+#counts b{color:var(--ink)}
+#clear,#restore{font-size:12px;color:#606b65}
+#clear svg,#restore svg{width:14px;height:14px}
+#clear:not(:disabled):hover{color:#aa3348}
+#stops{overflow-y:auto;min-height:100px;margin:0 calc(-1 * var(--gutter));padding:0 var(--gutter) 18px;scrollbar-width:thin;scrollbar-color:#b5c1b7 transparent}
+.stop{width:100%;display:grid;grid-template-columns:27px 1fr auto 15px;gap:11px;align-items:center;padding:11px 0;border-top:1px solid #e5e6df;text-align:left;white-space:normal}
+.stop span{display:block}
+.stop .badge{font-size:12px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff}
+.stop .square{border-radius:5px}
+.stop .sub{margin-top:2px}
+.stop .when{text-align:right;font-size:12px}
+.stop svg{width:14px;color:#89968d}
+.stop:hover{background:#f5f5ee}
+.empty{border-top:1px solid var(--rule);padding-top:14px;color:var(--muted)}
+dialog{width:min(520px,94vw);max-height:89dvh;overflow:auto;border:none;border-radius:15px;box-shadow:0 20px 80px #05181455;padding:24px;color:var(--ink);background:var(--paper)}
+dialog[open]{animation:reveal .18s ease-out}
+dialog::backdrop{background:#0c232372;backdrop-filter:blur(3px)}
+dialog>.row{margin-bottom:10px}
+dialog h3{font-size:15px;letter-spacing:-.2px;margin:17px 0 8px}
+dialog p{margin:8px 0;color:#52635d;font-size:13px}
+dialog a{color:var(--accent)}
+dialog label{display:block;font-size:12px;font-weight:600}
+dialog input,dialog textarea,dialog select{display:block;width:100%;min-width:0;background:#fff;margin-top:5px;border:1px solid #becbc3;border-radius:7px;padding:9px;font-size:14px;font-weight:400}
+dialog details{font-size:13px;color:#485b53;margin-top:14px}
+summary{font-weight:600;cursor:pointer}
+fieldset{border:none;padding:0;margin:14px 0}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+footer{display:flex;justify-content:flex-end;gap:10px;align-items:center;border-top:1px solid var(--rule);padding-top:16px;margin-top:18px}
+.primary,.minor{font-size:14px;padding:11px 15px}
+.primary{border:0;color:#fff;background:var(--accent)}
+.primary:not(:disabled):hover{color:#fff;filter:brightness(1.1)}
+.danger{color:#af2e46}
+.danger:hover{background:#fbeee9;color:#9d1c38}
+#problem{color:#ae2742}
+.menu{width:100%;text-align:left;padding:16px 2px;justify-content:flex-start;border-bottom:1px solid var(--rule);gap:16px}
+.menu .sub{display:block;margin-top:4px;white-space:normal}
+.menu svg{width:21px;height:21px;color:var(--accent)}
+.option{display:grid;grid-template-columns:1fr auto auto;gap:13px;width:100%;text-align:left;white-space:normal;border-top:1px solid var(--rule);padding:11px 0}
+.option .sub{display:block;margin-top:3px}
+.option>span:nth-child(2){text-align:right;color:var(--accent)}
+.add{font-size:12px;padding:7px 11px;border:1px solid var(--accent);border-radius:7px;color:var(--accent)}
+.option:hover .add{color:white;background:var(--accent)}
+@media(max-width:1080px){#hint{display:none}}
+@media(max-width:440px){#compare{font-size:12px}#compare svg{display:none}.option{gap:7px;font-size:12px}.option .sub{font-size:11px}.option .add{padding:6px}}
+@media(max-width:350px){#maptools{padding-inline:6px;gap:3px}.teams button{padding-inline:6px}.actions{gap:0}header{padding-inline:9px}.identity .logo{display:none}}
+@keyframes plot{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes reveal{from{opacity:.2;translate:0 4px}to{opacity:1;translate:0 0}}
+@media (max-width:1120px){#saved{display:none}.mapfoot{gap:15px}#maptools,.mapfoot{padding-inline:15px}#hint{font-size:12px}#maptools{gap:12px}nav button{padding-inline:12px}}
+@media(max-width:960px){.mapfoot span.desktop{display:none}main{grid-template-columns:minmax(0,1fr) 356px}#restore{font-size:0;gap:0}.compass{left:6px;top:6px}.compass svg{width:32px}#transfer{font-size:0;gap:0;padding:10px}.teams button{padding-inline:10px}#hint{max-width:200px}}
+@media(max-height:760px) and (min-width:781px){header{height:64px}main{height:calc(100dvh - 64px)}#outlook{padding-block:13px}#metrics{margin:10px 0}#plot{margin:9px 0}#plot svg{height:82px}#itinerary{padding-top:12px}}
+@media(max-width:780px){
+ header{height:auto;flex-wrap:wrap;gap:11px;padding:12px 16px}
+ .identity{gap:7px;min-width:0}.logo{width:32px}h1{font-size:18px}h1 span{font-size:15px}.meta{font-size:9px}
+ nav{position:static;transform:none;order:3;width:100%;padding:2px}nav button{flex:1;padding:8px}
+ #transfer{margin-left:4px;padding:8px}
+ main{display:block;height:auto}
+ #workspace{height:60dvh;min-height:400px}
+ #maptools{min-height:50px;gap:7px}#hint{font-size:11px;max-width:none;line-height:1.25}.teams button{font-size:12px;padding:7px 9px}
+ .mapfoot{min-height:38px;font-size:11px;gap:14px}
+ #zoom{right:8px;bottom:8px}#zoom button{height:33px;width:33px}
+ #tip{display:none}
+ aside{border:none;overflow:visible}
+ #outlook{padding-top:16px}.number{font-size:34px}#stops{overflow:visible}
+ #itinerary{padding-bottom:25px}.stop{min-height:54px}
+ dialog{padding:18px}.inputs{gap:9px}footer{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="identity">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#d9b677" d="M24 1 45 13v21L24 47 3 34V13z"/><path fill="#112e2b" d="M24 5 42 15v17L24 43 6 32V15Z"/><path d="m11 30 13-20 13 20-13-7z" fill="#f5d89e"/><path d="m13 33 11-6 11 6-11 5z" fill="#d3a35d"/></svg>
+    <div><h1>C0N <span>Route planner</span></h1><div class="meta">WARZONE 823 &nbsp; / &nbsp; SEASON 7</div></div>
+  </div>
+  <nav aria-label="Route plan"><button id="north">North opening</button><button id="south">South backup</button></nav>
+  <div class="actions">
+    <span id="saved" role="status"></span>
+    <button class="icon" id="undo" title="Undo (⌘Z)" aria-label="Undo" data-i="undo"></button>
+    <button class="icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo" data-i="redo"></button>
+    <button id="transfer" data-i="download">Plan files</button>
+  </div>
+</header>
+<main>
+  <section id="workspace" aria-label="Interactive season map">
+    <div id="maptools">
+      <div class="teams" aria-label="Editing alliance">
+        <button id="team0"><i></i>C0N</button>
+        <button id="team1"><i></i>9q6</button>
+      </div>
+      <span id="hint"></span>
+      <button id="compare" data-i="compare">Compare cities</button>
+      <button id="guide" class="icon" data-i="help" title="Map key and editing help" aria-label="Map help"></button>
+    </div>
+    <div id="viewport" aria-label="Pan by dragging. Zoom with the wheel or the controls.">
+      <div id="scene"></div>
+      <div class="compass" aria-hidden="true">N<svg viewBox="0 0 60 60"><g stroke="currentColor" fill="none"><circle cx="30" cy="30" r="20"/><circle cx="30" cy="30" r="25" stroke-dasharray="1 4.24"/><path fill="currentColor" d="M30 1 36 31 30 27 24 31Z"/><path d="M2 30 25 33 30 58 35 33 58 30 35 26 30 1 25 26Z"/></g></svg></div>
+      <div id="zoom"><button data-i="plus" id="in" title="Zoom in" aria-label="Zoom in"></button><button data-i="minus" id="out" title="Zoom out" aria-label="Zoom out"></button><button data-i="fit" id="fit" title="Fit whole map" aria-label="Fit whole map"></button><button data-i="focus" id="focus" title="Focus both routes" aria-label="Focus routes"></button></div>
+      <div id="tip" hidden></div>
+      <div id="message" hidden role="status"></div>
+    </div>
+    <div class="mapfoot"><span><i class="fort">2</i>Stronghold</span><span><i class="city"></i>City</span><span><i class="temple"></i>Temple</span><span class="desktop"><i class="next"></i>Available</span><button data-i="reset" id="restore">Restore preset</button></div>
+  </section>
+  <aside>
+    <div id="outlook">
+      <div class="row"><h2 id="title">C0N forecast</h2><button data-i="tune" class="outline" id="settings">Assumptions</button></div>
+      <div id="metrics" aria-live="polite"></div>
+      <div id="plot"></div>
+      <div id="margins"></div>
+    </div>
+    <section id="itinerary">
+      <div class="row"><h2>Capture order</h2><button id="clear" data-i="trash">Clear route</button></div>
+      <div id="counts"></div>
+      <div id="stops"></div>
+    </section>
+  </aside>
+</main>
+<dialog id="modal"><div class="row"><h2 id="mtitle"></h2><button class="icon" id="close" data-i="close" aria-label="Close"></button></div><div id="mbody"></div></dialog>
+<input id="import" type="file" accept=".json,application/json" hidden>
+<script>
+// Season VII public map, west to east. Source: https://wiki.lastwar.com/tools/s7-map/data.json?v=20261202-2
+const geography = {
+  "rows": [
+    "S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1",
+    "M1 T1 C1 C1 C1 C1 C1 C1 C1 C1 T1 X0",
+    "S1 S2 S2 S2 S2 S2 S2 S2 S2 S2 S2 S2 S1",
+    "T1 M1 T2 C2 C2 C2 C2 C2 C2 T2 X0 T1",
+    "S1 S2 S3 S3 S3 S3 S3 S3 S3 S3 S3 S2 S1",
+    "C1 T2 M2 T4 C3 C3 C3 C3 T3 T5 T2 C1",
+    "S1 S2 S3 S4 S4 S4 S4 S4 S4 S4 S3 S2 S1",
+    "C1 C2 T4 M3 C4 C4 C4 C4 T6 T3 C2 C1",
+    "S1 S2 S3 S4 S5 S5 S5 S5 S5 S4 S3 S2 S1",
+    "C1 C2 C3 C4 M4 C5 C5 T7 C4 C3 C2 C1",
+    "S1 S2 S3 S4 S5 S6 S6 S6 S5 S4 S3 S2 S1",
+    "C1 C2 C3 C4 C5 C6 C6 C5 C4 C3 C2 C1",
+    "S1 S2 S3 S4 S5 S6 P7 S6 S5 S4 S3 S2 S1",
+    "C1 C2 C3 C4 C5 C6 C6 C5 C4 C3 C2 C1",
+    "S1 S2 S3 S4 S5 S6 S6 S6 S5 S4 S3 S2 S1",
+    "C1 C2 C3 C4 T7 C5 C5 M4 C4 C3 C2 C1",
+    "S1 S2 S3 S4 S5 S5 S5 S5 S5 S4 S3 S2 S1",
+    "C1 C2 T3 T6 C4 C4 C4 C4 M3 T4 C2 C1",
+    "S1 S2 S3 S4 S4 S4 S4 S4 S4 S4 S3 S2 S1",
+    "C1 T2 T5 T3 C3 C3 C3 C3 T4 M2 T2 C1",
+    "S1 S2 S3 S3 S3 S3 S3 S3 S3 S3 S3 S2 S1",
+    "T1 X0 T2 C2 C2 C2 C2 C2 C2 T2 M1 T1",
+    "S1 S2 S2 S2 S2 S2 S2 S2 S2 S2 S2 S2 S1",
+    "X0 T1 C1 C1 C1 C1 C1 C1 C1 C1 T1 M1",
+    "S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1"
+  ],
+  "sets": {
+    "north": [
+      [
+        "0-28",
+        "2-26",
+        "4-28",
+        "6-26",
+        "8-28",
+        "10-26",
+        "12-28",
+        "14-26",
+        "16-28",
+        "18-26",
+        "20-28",
+        "22-26"
+      ],
+      [
+        "0-20",
+        "2-22",
+        "4-20",
+        "6-22",
+        "8-20",
+        "10-22",
+        "12-20",
+        "14-22",
+        "16-20",
+        "18-22",
+        "20-20",
+        "22-22"
+      ]
+    ],
+    "south": [
+      [
+        "48-28",
+        "46-26",
+        "44-28",
+        "42-26",
+        "40-28",
+        "38-26",
+        "36-28",
+        "34-26",
+        "32-28",
+        "30-26",
+        "28-28",
+        "26-26"
+      ],
+      [
+        "48-20",
+        "46-22",
+        "44-20",
+        "42-22",
+        "40-20",
+        "38-22",
+        "36-20",
+        "34-22",
+        "32-20",
+        "30-22",
+        "28-20",
+        "26-22"
+      ]
+    ]
+  },
+  "temples": [
+    "Starlit Temple",
+    "Sandworm Temple",
+    "Tempest Temple",
+    "Fountain Temple",
+    "Lightning Temple",
+    "Inferno Temple",
+    "Moonlight Temple"
+  ]
+};
+if (typeof module !== "undefined") module.exports = geography;
+
+</script>
+<script>
+/* All times are elapsed server hours since the start of 21 Dec 2026. */
+const Planner = (function (geo) {
+  const teams = ['C0N', '9q6'];
+  const days = 49;
+  const unlock = [0, 3, 6, 10, 13, 17, 20];
+  const center = [0,15,45,90,150,225,315,425,555,705,905,1115,1335,1565,1805,2055,2315,2585,2865,3165].map(n => n * 1000);
+  const battles = [24,27,31,34,38,41,45,48];
+  const nodes = new Map();
+  const names = {S:'Stronghold', C:'City', M:'Trade post', X:'Console', P:'Capitol'};
+  // The source numbers columns right to left in units of half a site.
+  geo.rows.forEach((row,y) => row.split(' ').forEach((code,i) => {
+    const x = i*2 + y%2, id = (y*2)+'-'+(48-x*2);
+    const k = code[0], level = +code[1];
+    nodes.set(id,{id,x,y,k,level,ref:String.fromCharCode(65+x)+(y+1),
+      name:k==='T'?geo.temples[level-1]:names[k]});
+  }));
+
+  function preset(name) {
+    return geo.sets[name].map(list => list.map(id=>({id,wait:0})));
+  }
+  function defaults() {
+    return {
+      north:preset('north'), south:preset('south'), active:'north', team:0,
+      pace:[6,6], net:[0,0], centerDay:[2,2], offset:[0,0],
+      field:'simulation', rivalPace:0, rivalBonus:0, custom:'', day:0, actual:[null,null]
+    };
+  }
+  // The plus-shaped strongholds touch their four city corners, and other
+  // strongholds horizontally/vertically. A link may branch from an earlier stop.
+  function touches(a,b) {
+    const dx=Math.abs(a.x-b.x), dy=Math.abs(a.y-b.y);
+    return a.k!==b.k ? dx===1 && dy===1 : a.k==='S' && dx+dy===2;
+  }
+  function check(routes,t,id) {
+    const n=nodes.get(id), own=routes[t];
+    if (!n || !['C','S'].includes(n.k)) return 'Choose a city or stronghold for this route.';
+    if (routes[1-t].some(s=>s.id===id)) return teams[1-t]+' already uses this tile.';
+    if (own.some(s=>s.id===id)) return 'This tile is already on your route.';
+    if (!own.length && (n.k!=='S'||n.level!==1)) return 'Start with a level 1 stronghold on the edge.';
+    if (own.filter(s=>nodes.get(s.id).k===n.k).length>=8) return n.k==='S'?'Eight strongholds already planned.':'Eight cities already planned.';
+    if (own.length && !own.some(s=>touches(n,nodes.get(s.id)))) return 'Choose a tile touching your current territory.';
+    return '';
+  }
+  function timing(route,pace) {
+    const slots={C:[],S:[]};
+    let clock=0;
+    return route.map((stop,i) => {
+      const n=nodes.get(stop.id), taken=slots[n.k];
+      const opens=n.k==='C'?(unlock[n.level]-1)*24+12:0;
+      // Once two captures of this kind fall in one server day, start the
+      // next attempt no earlier than reset. No future score for late stops.
+      const reset=taken.length>=2 ? (Math.floor(taken.at(-2)/24)+1)*24 : 0;
+      clock=Math.max(clock,opens,reset)+pace+stop.wait;
+      taken.push(clock);
+      let parent=i-1;
+      while(parent>=0 && !touches(nodes.get(route[parent].id),n)) parent--;
+      return {...n,wait:stop.wait,hour:clock,parent,rate:n.k==='C'?n.level*100:0};
+    });
+  }
+  function level(dust) {
+    let i=center.length;
+    while(i>1 && dust<center[i-1]) i--;
+    return i;
+  }
+  // A reading replaces the balance at the end of the specified day. Never
+  // replay income or a battle that is already included in that reading.
+  function project(stops,{centerDay=2,net=0,day=0,actual=null,offset=0}={}) {
+    let gold=0, cities=0, pointer=0, lvl=0;
+    const daily=[0];
+    const events = new Set(battles.map(d=>(d-1)*24+13));
+    for (let h=0;h<days*24;h++) {
+      while (pointer<stops.length && stops[pointer].hour<=h) cities+=stops[pointer++].rate;
+      if(events.has(h)) gold=Math.max(0, gold + net);
+      lvl=h>=(centerDay-1)*24?level(gold):0;
+      gold+=cities+lvl*120;
+      if ((h+1)%24===0) {
+        if (day===(h+1)/24 && actual!==null) gold=actual;
+        if (h+1===days*24) gold=Math.max(0,gold+offset);
+        daily.push(gold);
+      }
+    }
+    return {gold,cities,level:level(gold),daily,stops};
+  }
+
+  // Synthetic portfolios, ordered by city level. No power ranking is used
+  // as a proxy for Gold Dust. Each string describes one modeled alliance.
+  const profiles=['12344556','11234456','11223456','1223456','1123345','11223445',
+                  '11223345','1122334','1123344','1112234','1112234','111224','111223','111122'];
+  const memo=new Map();
+  function rivals(pace,plans) {
+    // Only 823 has assigned player routes. Reserve the planned cities before
+    // budgeting the other twelve portfolios from its remaining inventory.
+    const supply=[0,32,24,16,16,8,4];
+    for(const a of plans)for(const n of a.stops)if(n.k==='C'&&n.hour<days*24)supply[n.level]--;
+    const cacheKey=[pace,...supply].join('/');
+    if(memo.has(cacheKey))return memo.get(cacheKey);
+    const field=[];
+    for(let zone=0;zone<8;zone++) profiles.forEach((profile,i)=>{
+      // Leave two places for C0N and 9q6 in the home warzone.
+      if (zone===0 && (i===2||i===5)) return;
+      const stops=[];
+      for(const l of [...profile].map(Number)){
+        if(zone===0 && supply[l]--<=0)continue;
+        const delay=Math.max(1,3+zone*4+i*3+pace);
+        const reset=stops.length>=2 ? (Math.floor(stops.at(-2).hour/24)+1)*24 : 0;
+        const hour=Math.max((unlock[l]-1)*24+12+delay,(stops.at(-1)?.hour??0)+8,reset);
+        stops.push({hour,rate:l*100});
+      }
+      field.push(project(stops).gold);
+    });
+    if(memo.size>=48)memo.delete(memo.keys().next().value);
+    memo.set(cacheKey,field);
+    return field;
+  }
+  function parseRivals(text) {
+    const result=[];
+    text.split(/\r?\n/).forEach((line,i)=>{
+      if (!line.trim()) return;
+      const parts=line.trim().split(/[\s,]+/);
+      if (parts.length!==2||!/^\d+$/.test(parts[0])||!/^[-+]?\d+$/.test(parts[1])||parts.some(x=>Math.abs(+x)>1e9))
+        throw new Error('Line '+(i+1)+' needs two whole numbers, e.g. 830000 56000.');
+      result.push(parts.map(Number));
+    });
+    if(!result.length || result.length>1000)throw new Error('Enter between 1 and 1,000 rival rows.');
+    return result;
+  }
+  function compare(value, peers, partial=false) {
+    const sorted=peers.slice().sort((a,b)=>b-a);
+    const best=1+sorted.filter(g=>g>value).length;
+    const worst=1+sorted.filter(g=>g>=value).length;
+    return {best,worst,partial,size:peers.length+1,top10:sorted[9]??null,top20:sorted[19]??null};
+  }
+  function forecast(s) {
+    const results=s[s.active].map((route,t)=>project(timing(route,s.pace[t]),{
+      centerDay:s.centerDay[t],net:s.net[t],day:s.day,actual:s.actual[t],offset:s.offset[t]}));
+    const custom=s.field==='custom';
+    const simulated=p=>rivals(p,results).map(gold=>Math.round(gold*(100+(s.rivalBonus??0))/100));
+    const peers=custom ? parseRivals(s.custom).map(([balance,change])=>Math.max(0,balance+(days-s.day)*change))
+                       : simulated(s.rivalPace);
+    for(let t=0;t<2;t++){
+      const others=[...peers,results[1-t].gold];
+      results[t].rank=compare(results[t].gold,others,custom);
+      if(!custom) {
+        const estimates=[s.rivalPace-24,s.rivalPace+24].map(p=>
+          compare(results[t].gold,[...simulated(p),results[1-t].gold]));
+        results[t].range=[Math.min(...estimates.map(x=>x.best)),Math.max(...estimates.map(x=>x.worst))];
+      }
+    }
+    return results;
+  }
+  // City tiles can only touch strongholds. Appending a city cannot unlock
+  // another city, so enumerate all available singles and pairs in both orders.
+  function options(s) {
+    const routes=s[s.active], t=s.team;
+    const open=[...nodes.values()].filter(n=>n.k==='C'&&!check(routes,t,n.id));
+    const free=8-routes[t].filter(n=>nodes.get(n.id).k==='C').length;
+    const result=[];
+    function candidate(picks){
+      const next={...s,[s.active]:routes.map((r,i)=>i===t?r.concat(picks.map(n=>({id:n.id,wait:0}))):r)};
+      const after=forecast(next)[t];
+      return {picks,after};
+    }
+    open.forEach((a,i)=>{
+      result.push(candidate([a]));
+      if(free>=2)for(const b of open.slice(i+1)){
+        const first=candidate([a,b]),second=candidate([b,a]);
+        result.push(first.after.gold>=second.after.gold?first:second);
+      }
+    });
+    return result.filter(item=>item.after.stops.at(-1).hour<days*24).sort((a,b)=>b.after.gold-a.after.gold);
+  }
+  function validate(s) {
+    const bounded=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+    if (!s || !['north','south'].includes(s.active)||!bounded(s.team,0,1)||
+        !['simulation','custom'].includes(s.field)||typeof s.custom!=='string'||
+        !bounded(s.rivalPace,-24,120)||!bounded(s.rivalBonus??0,-100,500)||!bounded(s.day,0,48))throw Error('Invalid forecast settings.');
+    if(s.field==='custom')parseRivals(s.custom);
+    for (const [key,min,max] of [['centerDay',2,49],['pace',1,72],['net',-5000000,5000000],['offset',-10000000,10000000],['actual',0,1e9]]) {
+      if(!Array.isArray(s[key])||s[key].length!==2||s[key].some(v=>!(key==='actual'&&v===null)&&!bounded(v,min,max)))throw Error('Invalid '+key+' settings.');
+    }
+    if(!s.day&&s.actual.some(v=>v!==null))throw Error('Choose a reading day for actual balances.');
+    for (const dir of ['north','south']) {
+      const built=[[],[]];
+      if(!Array.isArray(s[dir])||s[dir].length!==2)throw Error('Two routes are required.');
+      s[dir].forEach((route,t)=>{
+        if(!Array.isArray(route)) throw Error('Invalid route.');
+        for(const stop of route){
+          const reason=check(built,t,stop.id);
+          if(reason||!bounded(stop.wait,0,1176)) throw Error(reason||'Invalid delay.');
+          built[t].push(stop);
+        }
+      });
+    }
+    return s;
+  }
+  return {teams,days,battles,center,profiles,nodes,preset,defaults,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
+})(typeof module==='undefined'?geography:require('./geography.js'));
+if(typeof module!=='undefined')module.exports=Planner;
+
+</script>
+<script>
+// A map layer for the planner. All geometry uses the same 25-column grid.
+const Atlas = (() => {
+  const tones=['#037b72','#c03764'], soft=['#7ac8b4','#ef9eb0'];
+  const pt=n=>[n.x*40+20,n.y*40+20];
+  const definitions = `
+    <defs>
+      <g id="block" stroke="#71401f" stroke-width="1" stroke-linejoin="round">
+        <path d="M-8 -4 0 -9 8 -4V5L0 10 -8 5Z" fill="#efb362"/>
+        <path d="M0 1 8 -4V5L0 10Z" fill="#a45c32"/>
+        <path d="M-8 -4 0 -9 8 -4 0 1Z" fill="#ffda82"/>
+        <path d="M-4.5 -4 0 -6.5 4.5 -4 0 -1.5Z" fill="#b17840"/>
+        <path d="M-5 6V1l2 1v5" fill="#643f39"/>
+      </g>
+      <g id="city" stroke-linejoin="round">
+        <path d="M-20 4 -1 -6 21 5 1 17Z" fill="#9f6838" opacity=".35"/>
+        <path d="M-19 3 0 -8 19 3 0 14Z" fill="#edbd6f" stroke="#904522"/>
+        <use href="#block" transform="translate(0,-7) scale(1.12)"/>
+        <use href="#block" transform="translate(-10,1) scale(.72)"/>
+        <use href="#block" transform="translate(9,1) scale(.74)"/>
+        <use href="#block" transform="translate(0,5) scale(.84)"/>
+        <path d="M0 -16V-24" stroke="#6f4d28" stroke-width="1.5"/>
+        <path d="M0 -24 10 -22 0 -18" fill="#a73e22"/>
+      </g>
+      <g id="temple" stroke="#654765" stroke-width="1.2" stroke-linejoin="round">
+        <path d="M-18 6 0 -4 19 6 0 17Z" fill="#826080"/>
+        <path d="M-16 3 0 -6 16 3 0 12Z" fill="#c9a7be"/>
+        <path d="M-12 -7V2L0 9 12 2V-7" fill="#aa7ea0"/>
+        <path d="M-9 -5V3M-4 -3V6M5 -3V6M10 -5V3" stroke="#f5dac5" stroke-width="2.5"/>
+        <path d="m-15 -7 15-9 15 9-15 9Z" fill="#edc695"/>
+        <path d="M-9 -8 0 -22 9 -8 0 -3Z" fill="#986282"/><path d="M0 -22V-3L9 -8Z" fill="#613d66"/>
+      </g>
+      <g id="trade" stroke="#364e58" stroke-width="1.2" stroke-linejoin="round">
+        <path d="M-16 5 0 -4 16 5 0 14Z" fill="#ac9472"/>
+        <path d="M-12 -5V4L0 10 12 4V-5" fill="#edc991"/>
+        <path d="M-16 -4 0 -17 16 -4 0 3Z" fill="#558791"/>
+        <path d="M-12 -2 0 -16 -5 1M5 1 0 -16 12 -2" fill="#fbf0d3"/>
+        <path d="M-9 6V1l6 3v5" fill="#624128"/>
+      </g>
+      <g id="console"><use href="#block"/><path d="M-5 0 -8 -15 8 -15 5 0Z" fill="#315a5e" stroke="#ae7732" stroke-width="3"/></g>
+      <g id="capitol" stroke="#6e421f" stroke-width="1" stroke-linejoin="round">
+        <path d="M-38 6 0 -10 38 6 0 30Z" fill="#80502e"/>
+        <path d="M-37 3 0 -14 37 3 0 26Z" fill="#ffdb82"/>
+        <path d="M-31 2 0 -39 32 2 0 21Z" fill="#fdce57"/>
+        <path d="M0 21V-39L32 2Z" fill="#b76928"/>
+        <path d="M-9 -27 0 -20 9 -27 0 -39Z" fill="#fff5b6"/>
+        <path d="M-24 -7 0 9 24 -7M-18 -15 0 -2 18 -15M-29 0 0 17 29 0" fill="none" opacity=".6"/>
+      </g>
+    </defs>`;
+  const glyph={C:'city',T:'temple',P:'capitol',M:'trade',X:'console'};
+  const tiles = new Map();
+  function footprint(n) {
+    const [x,y]=pt(n);
+    if(!['S','P'].includes(n.k))return 'M'+(x-20)+' '+(y-20)+'h40v40h-40z';
+    return 'M'+(x-20)+' '+(y-40)+'h40v20h20v40h-20v20h-40v-20h-20v-40h20z';
+  }
+  const defs=definitions+`<clipPath id="limits"><rect width="1000" height="1000" rx="5"/></clipPath>`;
+  const ground=['','#f1dfbb','#ebd4a8','#e5c798','#dcb782','#d3a374','#be895d','#aa7848'];
+  function label(n){return [n.ref,n.name,n.level?'L'+n.level:''].join(' ').trim()}
+  function tile(n) {
+    const [x,y]=pt(n);
+    const ring=Math.floor(Math.min(n.x,n.y,24-n.x,24-n.y)/2)+1;
+    return `<path d="${footprint(n)}" fill="${ground[ring]}" stroke="#ab804e" stroke-opacity=".36" stroke-width=".95"/>`;
+  }
+  function art(n) {
+    const [x,y]=pt(n);
+    const symbol=n.k==='S'?`<path d="M0 -12 11 -6V6L0 12 -11 6V-6Z" stroke="#95734b" stroke-width="1.3" fill="#ffefc9"/>
+      <text y="4.6" font-size="13.5" fill="#705332">${n.level}</text>`:
+      `<use href="#${glyph[n.k]}"/>`+(n.k!=='P'&&n.level?`<circle cx="13" cy="10" r="8.5" fill="${n.k==='T'?'#70415e':'#553d28'}" stroke="#fff2ce" stroke-width="1.35"/><text x="13" y="14" font-size="11.8" fill="white">${n.level}</text>`:'');
+    return `<g transform="translate(${x} ${y})">${symbol}</g>`;
+  }
+  const nodes=Array.from(Planner.nodes.values());
+  const basemap=nodes.map(tile).join('');
+  const features=nodes.map(art).join('');
+  const ticks=Array.from({length:25},(_,i)=>`<text x="${20+i*40}" y="1018">${String.fromCharCode(65+i)}</text><text x="-15" y="${25+i*40}">${i+1}</text><text x="1015" y="${25+i*40}">${i+1}</text>`).join('');
+  function terrain() {
+    let seeds=823;
+    const rand=()=> (seeds=seeds*16807%2147483647)/2147483647;
+    let svg='';
+    for(let i=0;i<5600;i++)svg+=`M${Math.floor(rand()*1000)} ${Math.floor(rand()*1000)}h${i%4+1}`;
+    let dunes='';
+    for(const [x,y] of [[30,95],[590,130],[820,20],[910,420],[110,405],[60,875],[770,838],[540,972],[208,680],[816,659]]){
+      dunes+=`<g transform="translate(${x} ${y}) rotate(-17)">`;
+      for(let j=0;j<6;j++) dunes+=`<path d="M-135 ${j*6}q45 -34 79 -12T17 -7t85 20" transform="translate(0 ${j*6})"/>`;
+      dunes+='</g>';
+    }
+    return `<path d="${svg}" stroke="#70492b" stroke-width="1.3" stroke-opacity=".1"/><g fill="none" stroke="#bb8c50" opacity=".2">${dunes}</g>`;
+  }
+  function initialize() {
+    document.getElementById('scene').innerHTML=`<svg id="atlas" xmlns="http://www.w3.org/2000/svg" viewBox="-30 -30 1060 1060" style="font-family:Arial,sans-serif;font-weight:700;text-anchor:middle" role="group" aria-label="Warzone 823 planning grid">
+      ${defs}<g fill="#886e48" font-size="12">${ticks}</g>
+      <g clip-path="url(#limits)">${basemap}${terrain()}<g id="fills"></g></g>
+      <rect width="1000" height="1000" rx="5" fill="none" stroke="#ad8858" stroke-width="2"/>
+      <g id="landmarks">${features}</g><g id="tracks"></g>
+      <g id="hits">${nodes.map(n=>`<path data-id="${n.id}" aria-label="${label(n)}" d="${footprint(n)}" fill="transparent" role="button" tabindex="-1"/>`).join('')}</g>
+      </svg>`;
+    document.querySelectorAll('#hits path').forEach(p=>tiles.set(p.dataset.id,p));
+  }
+  function paint(s,forecasts) {
+    let highlights='', paths='';
+    const routes=s[s.active];
+    tiles.forEach((tile,id)=>{
+      const enabled=!Planner.check(routes,s.team,id);
+      const mine=routes[s.team].some(stop=>stop.id===id);
+      tile.setAttribute('class',enabled?'possible':mine?'owned':'');
+      tile.setAttribute('tabindex',enabled||mine?'0':'-1');
+      tile.setAttribute('aria-label',label(Planner.nodes.get(id))+(mine?' · Edit capture':enabled?' · Add capture':''));
+      if(enabled)highlights+=`<path d="${footprint(Planner.nodes.get(id))}" fill="#fff" opacity=".34" stroke="${tones[s.team]}" stroke-width="3" stroke-dasharray="5 4"/>`;
+    });
+    forecasts.forEach(({stops},t)=>{
+      const color=tones[t];
+      for (const n of stops) {
+        highlights+=`<path d="${footprint(n)}" stroke="${color}" stroke-width="2" fill="${soft[t]}"/>`;
+        if(n.parent<0)continue;
+        const [x,y]=pt(stops[n.parent]),[u,v]=pt(n);
+        const len=Math.hypot(x-u,y-v), rot=Math.atan2(v-y,u-x)*180/Math.PI;
+        paths+=`<g transform="translate(${x} ${y}) rotate(${rot})">
+          <path d="M0 0H${len}" stroke="#fff7df" stroke-width="11"/>
+          <path d="M0 0H${len}" stroke="${color}" stroke-width="7"/>
+          <path d="M-3 -4 2 0 -3 4" fill="none" stroke="#fff" stroke-width="2.3" transform="translate(${len/2} 0)"/></g>`;
+      }
+      stops.forEach((n,i)=>{
+        const [x,y]=pt(n);
+        const stamp=n.k==='C'?'<rect x="-16" y="-16" width="32" height="32" rx="6"/>':'<circle r="16"/>';
+        paths+=`<g transform="translate(${x} ${y})"><g fill="${color}" stroke="#fff9e9" stroke-width="2.5">${stamp}</g><text y="5.3" fill="white" font-size="16">${i+1}</text></g>`;
+      });
+      if(stops.length) {
+        const [x,y]=pt(stops[0]);
+        const top=y===20,bottom=y===980;
+        const dx=top||bottom?(x<60?25:x>940?-25:0):(x<500?54:-54);
+        const dy=top?-35:bottom?35:0;
+        paths+=`<g transform="translate(${x+dx} ${y+dy})"><rect x="-34" y="-14" width="68" height="28" fill="${color}" rx="6" stroke="#fff9e9" stroke-width="2"/><text y="6.2" fill="#fff" font-size="19">${Planner.teams[t]}</text></g>`;
+      }
+    });
+    document.getElementById('fills').innerHTML=highlights;
+    document.getElementById('tracks').innerHTML=paths;
+  }
+  return {initialize,paint,label,pt,tiles,tones};
+})();
+
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const paths={
+ compare:'M3 21h18M5 17v-5h3v5zm6 0V7h3v10zm6 0V3h3v14z',
+ undo:'M3 11h11a6 6 0 0 1 0 12H8M8 6l-5 5 5 5',redo:'M21 11H10a6 6 0 0 0 0 12h6M16 6l5 5-5 5',
+ download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+ focus:'M3 12h5m8 0h5M12 3v5m0 8v5M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0',
+ fit:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',close:'M5 5l14 14M5 19 19 5',
+ tune:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0m6 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ reset:'M4 11a8 8 0 1 1 2 7M4 4v7h7',help:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M9 9a3 3 0 1 1 4.8 2.4Q12 12.5 12 14M12 17v.1',
+ trash:'M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7',next:'m9 5 7 7-7 7',
+ check:'m5 12 4 4L19 6',upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+ map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16'
+};
+const icon=id=>`<svg class="ico" viewBox="0 0 24 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
+document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.i)));
+const key='c0n-823-season7-v1', historyBack=[], future=[];
+const P=Planner, teams=P.teams;
+const comma=n=>n.toLocaleString('en-US');
+const short=n=>Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':Math.abs(n)>=1000?+(n/1000).toFixed(1)+'k':String(n);
+const rank=r=>r.best===r.worst?'#'+r.best:'#'+r.best+'–'+r.worst;
+const clock=h=>'D'+(Math.floor(h/24)+1)+' · '+String(h%24).padStart(2,'0')+':00';
+const clean=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+let state=P.defaults(), data, notice, canSave=true;
+try{const stored=localStorage.getItem(key);if(stored)state=P.validate(JSON.parse(stored))}
+catch{canSave=false}
+const team=()=>state.team, routes=()=>state[state.active], own=()=>routes()[team()];
+function save(){
+  try{if(!canSave)throw Error();localStorage.setItem(key,JSON.stringify(state));$('saved').innerHTML=icon('check')+'Saved locally'}
+  catch{$('saved').textContent='Session only';$('saved').title='Use Plan files to keep your work.'}
+}
+function msg(str){
+  clearTimeout(notice);$('message').hidden=false;$('message').textContent=str;
+  notice=setTimeout(()=>$('message').hidden=true,3800);
+}
+function edit(fn,view=false){
+  const next=structuredClone(state);
+  fn(next);
+  P.validate(next);
+  historyBack.push(state);
+  if(historyBack.length>80)historyBack.shift();
+  future.length=0;
+  state=next;render(view);
+}
+function rewind(back){
+  const from=back?historyBack:future,to=back?future:historyBack;
+  if(!from.length)return;
+  to.push(state);
+  const old=state.active;
+  state=from.pop();render(old!==state.active);
+}
+function choose(change,view=false){state={...state,...change};render(view)}
+function show(title,markup){
+  $('tip').hidden=true;
+  $('mtitle').textContent=title;$('mbody').innerHTML=markup;
+  $('modal').setAttribute('aria-labelledby','mtitle');
+  if(!$('modal').open)$('modal').showModal();
+  $('modal').scrollTop=0;
+}
+const dismiss=()=>$('modal').close();
+$('close').onclick=dismiss;
+$('modal').onclick=e=>{if(e.target===$('modal')){
+  const b=e.target.getBoundingClientRect();
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss();
+}};
+function confirmAction(title,note,action,fn) {
+  show(title,`<p>${note}</p><footer><button class="minor" id="cancel">Cancel</button><button id="confirm" class="primary">${action}</button></footer>`);
+  $('cancel').onclick=dismiss;$('confirm').onclick=()=>{dismiss();fn()};
+}
+function plot(result){
+  const {daily}=result, end=daily.at(-1), top=Math.max(1,...daily);
+  const y=v=>89-84*v/top;
+  const points=daily.map((v,d)=>(d*7)+','+y(v)).join(' ');
+  const labels=[1,2,3,4,5,6,7].map(w=>
+    `<path d="M${w*49} 2v88" stroke="#dde3dd" stroke-dasharray="3 3"/><text x="${w*49}" y="106" text-anchor="end" font-size="11" fill="#74837e">W${w}</text>`).join('');
+  $('plot').innerHTML=`<div class="sub"><span>Gold Dust growth</span><b>Day 28 &nbsp; ${short(daily[28])}</b></div>
+    <svg viewBox="0 0 345 110" role="img" aria-label="Gold Dust over seven weeks. Week four ${comma(daily[28])}, finish ${comma(end)}" preserveAspectRatio="none">
+    <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient></defs>
+    <path d="M0 89H343M0 47H343M0 5H343" stroke="#e2e6de" stroke-width=".8"/>
+    ${labels}<g class="curve"><polygon points="0,89 ${points} 343,89" fill="url(#shade)"/><polyline points="${points}" stroke="var(--accent)" stroke-width="2.7" stroke-linejoin="round" fill="none"/>
+    <circle cx="196" cy="${y(daily[28])}" r="4" fill="var(--accent)" stroke="white" stroke-width="1.5"/>
+    <circle cx="343" cy="${y(end)}" r="4" fill="var(--accent)" stroke="white" stroke-width="1.5"/></g></svg>
+    <span id="hoverday" hidden></span>`;
+  $('plot').onpointermove=e=>{
+    const b=$('plot').getBoundingClientRect(),at=Math.max(1,Math.min(49,Math.round(49*(e.clientX-b.left)/b.width)));
+    const el=$('hoverday');el.hidden=false;el.textContent='Day '+at+' · '+comma(daily[at]);
+    el.style.left=Math.max(0,Math.min(b.width-el.offsetWidth,e.clientX-b.left-55))+'px';
+  };
+  $('plot').onpointerleave=()=>$('hoverday').hidden=true;
+}
+function render(move=false){
+  $('message').hidden=true;$('tip').hidden=true;
+  data=P.forecast(state);
+  const t=team(), me=data[t], r=me.rank, stops=me.stops;
+  document.documentElement.style.setProperty('--accent',Atlas.tones[t]);
+  for (const dir of ['north','south'])$(dir).setAttribute('aria-pressed',state.active===dir);
+  for(let i=0;i<2;i++)$('team'+i).setAttribute('aria-pressed',i===t);
+  $('undo').disabled=!historyBack.length;$('redo').disabled=!future.length;$('clear').disabled=!stops.length;
+  $('hint').textContent=stops.length?'Select a tile to add or edit a stop.':'Start on a level 1 stronghold.';
+  $('title').textContent=teams[t]+' forecast';
+  const score=stops.length?rank(r):'—';
+  $('metrics').innerHTML=`<div class="rankline">
+    <div><div class="kicker">${r.partial?'Sample rank':'Simulated rank'}</div>
+      <div class="number">${score}</div><div class="sub">${r.partial?'Among '+r.size+' entries':'Field of '+r.size+' · Day 49'}</div></div>
+    <div><div class="kicker">Final Gold Dust</div><div class="number" title="${comma(me.gold)}">${short(me.gold)}</div><div class="sub">${comma(me.cities+me.level*120)} per hour at finish</div></div>
+    </div>${t===1 && data[0].stops.length?`<button id="partner">C0N · ${r.partial?'Sample':'Simulated'} ${rank(data[0].rank)} · ${short(data[0].gold)} Gold Dust ${icon('next')}</button>`:''}`;
+  if($('partner'))$('partner').onclick=()=>$('team0').click();
+  plot(me);
+  $('margins').innerHTML=[10,20].map(n=>{
+    const target=r['top'+n], gap=me.gold-target;
+    return `<div class="margin" title="${target===null?'':comma(target)+' Gold Dust'}">Top ${n} ${r.partial?'in sample':''}<strong>${target===null?'More rivals needed':gap===0?'Tied at cutoff':short(Math.abs(gap))+(gap>0?' ahead':' short')}</strong></div>`;
+  }).join('');
+  const cityCount=stops.filter(n=>n.k==='C').length;
+  $('counts').innerHTML=`<b>${cityCount}/8</b> cities &nbsp; · &nbsp; <b>${stops.length-cityCount}/8</b> strongholds &nbsp; · &nbsp; Server time`;
+  $('stops').innerHTML=stops.length?stops.map((n,i)=>
+    `<button class="stop" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
+      <span>L${n.level} ${n.name.toLowerCase()}<span class="sub">${n.ref} ${n.parent>=0?' · From '+stops[n.parent].ref:''}</span></span>
+      <span class="when">${n.hour>=1176?'Past deadline':clock(n.hour)}<span class="sub">${n.wait?'+'+n.wait+'h wait · ':''}${n.rate?'+'+n.rate+' dust/h':'Mithril'}</span></span>${icon('next')}</button>`).join('')
+    :'<p class="empty">Select a stronghold on the outer edge to begin.</p>';
+  Atlas.paint(state,data);
+  if(move)frame(false);
+  save();
+}
+function preview(id){
+  const t=team(), next=structuredClone(state);next[next.active][t].push({id,wait:0});
+  const result=P.forecast(next)[t];
+  return {result,increase:result.gold-data[t].gold};
+}
+function updateTip(id,e){
+  if(!id||e.pointerType==='touch'||drag.size){$('tip').hidden=true;return}
+  const box=$('tip');
+  if(box.dataset.id!==id || box.hidden) {
+    const n=P.nodes.get(id),index=own().findIndex(x=>x.id===id);
+    let detail=P.check(routes(),team(),id);
+    if(index>=0)detail='Stop '+(index+1)+' · '+clock(data[team()].stops[index].hour)+' · Select to edit';
+    else if(!detail){
+      const {result,increase}=preview(id);
+      detail=clock(result.stops.at(-1).hour)+' · +'+short(increase)+' dust · '+rank(result.rank);
+    }
+    box.dataset.id=id;
+    box.innerHTML=`<b>${Atlas.label(n)}</b><span>${n.k==='C'?n.level*100+' Gold Dust / h':n.k==='S'?'Mithril production':'Reference landmark'}</span><em>${detail}</em>`;
+  }
+  box.hidden=false;
+  const b=$('viewport').getBoundingClientRect();
+  box.style.left=Math.max(5,Math.min(b.width-box.offsetWidth-6,e.clientX-b.left+16))+'px';
+  box.style.top=Math.max(4,e.clientY-b.top+box.offsetHeight+20>b.height?e.clientY-b.top-box.offsetHeight-18:e.clientY-b.top+18)+'px';
+}
+function selectTile(id){
+  const t=team(),i=own().findIndex(stop=>stop.id===id);
+  if(i>=0){editStop(i);return}
+  const reason=P.check(routes(),t,id);
+  if(reason){msg(Atlas.label(P.nodes.get(id))+' · '+reason);return}
+  const before=data[t].gold;
+  edit(s=>s[s.active][t].push({id,wait:0}));
+  $('stops').scrollTop=$('stops').scrollHeight;
+  msg(Atlas.label(P.nodes.get(id))+' added · +'+comma(data[t].gold-before)+' Gold Dust');
+}
+function editStop(i) {
+  const t=team(),stop=data[t].stops[i],remaining=own().length-i;
+  show(teams[t]+' · '+Atlas.label(stop),`<p>Stop ${i+1} of ${own().length} · ${clock(stop.hour)} server time. ${stop.rate?stop.rate+' Gold Dust per hour while held.':'This stronghold provides Mithril and a territory link.'}</p>
+    <form id="stopform"><label>Extra wait before capture, hours<input type="number" id="delay" min="0" max="1176" value="${stop.wait}" required></label>
+    <p id="diff"></p>
+    <footer><button class="minor danger" type="button" id="trim">${remaining===1?'Remove stop':'Remove last '+remaining+' stops'}</button><button class="primary">Apply delay</button></footer></form>`);
+  const apply=s=>s[s.active][t][i].wait=$('delay').valueAsNumber;
+  $('delay').oninput=()=>{
+    if(!$('delay').validity.valid)return;
+    const copy=structuredClone(state);apply(copy);const pred=P.forecast(copy)[t];
+    $('diff').textContent='New arrival '+clock(pred.stops[i].hour)+' · '+comma(pred.gold)+' final Gold Dust · '+rank(pred.rank);
+  };
+  $('delay').oninput();
+  $('stopform').onsubmit=e=>{e.preventDefault();edit(apply);dismiss()};
+  $('trim').onclick=()=>{edit(s=>s[s.active][t].splice(i));dismiss();msg('Route shortened. Choose the next connected tile.')};
+}
+function compareCities(){
+  const t=team(),current=data[t], choices=P.options(state);
+  const title=teams[t]+' · Compare cities';
+  if(!choices.length){
+    const full=current.stops.filter(n=>n.k==='C').length>=8;
+    show(title,full?'<p>All eight city slots are taken. Select an existing stop to shorten the route and try a different city.</p>':
+      '<p>No connected city can be added before day 49 ends. Try another stronghold or shorten the current route.</p>');
+    return;
+  }
+  const group=(heading,indices)=>{
+    const lines=indices.map(i=>{
+      const {picks,after}=choices[i],count=picks.length;
+      const refs=picks.map(n=>n.ref+' (L'+n.level+')').join(' → ');
+      const times=after.stops.slice(-count).map(n=>clock(n.hour)).join(' / ');
+      return `<button class="option" data-option="${i}">
+        <span>${refs}<span class="sub">${times}</span></span>
+        <span>${rank(after.rank)}<span class="sub">+${comma(after.gold-current.gold)} dust</span></span>
+        <span class="add">Add</span></button>`;
+    }).join('');
+    return lines?`<h3>${heading}</h3>${lines}`:'';
+  };
+  const best=[1,2].map(size=>choices.findIndex(c=>c.picks.length===size)).filter(i=>i>=0);
+  const rest=choices.map((c,i)=>i).filter(i=>!best.includes(i));
+  show(title,`<p>Current ${current.rank.partial?'sample':'simulated'} rank <b>${rank(current.rank)}</b> with <b>${comma(current.gold)}</b> Gold Dust on day 49.</p>
+    <p>These cities touch your planned territory. Each option adds stops at the end of your route and assumes you hold them through day 49. Confirm availability with 823.</p>
+    <div id="options">${group('Highest gain for one or two cities',best)}${group('More options',rest)}</div>`);
+  $('options').onclick=e=>{
+    const button=e.target.closest('[data-option]');
+    if(!button)return;
+    const {picks}=choices[+button.dataset.option];
+    dismiss();
+    edit(s=>s[s.active][t].push(...picks.map(n=>({id:n.id,wait:0}))));
+    $('stops').scrollTop=$('stops').scrollHeight;
+    msg(picks.map(n=>n.ref).join(' → ')+' added · '+rank(data[t].rank)+' · Undo to compare again');
+  };
+}
+$('compare').onclick=compareCities;
+function assumptions(){
+  const t=team(),result=data[t];
+  const num=(id,label,value,min,max,optional=false)=>`<label>${label}<input id="${id}" type="number" value="${value??''}" min="${min}" max="${max}" placeholder="Use model" ${optional?'':'required'}></label>`;
+  show('Forecast assumptions',`<form id="configure">
+    <h3>${teams[t]} · Both plans</h3>
+    <p>Assume each planned city is held through day 49. Extra delays can be set on individual stops.</p>
+    <div class="inputs">
+    ${num('pace','Hours per capture',state.pace[t],1,72)}
+    ${num('build','Center ready on day',state.centerDay[t],2,49)}
+    ${num('war','Net dust per war round',state.net[t],-5000000,5000000)}
+    ${num('adjust','Final dust adjustment',state.offset[t],-10000000,10000000)}
+    </div>
+    <p>Use negative amounts for losses. A final adjustment applies once, after production.</p>
+    <h3>Comparison field</h3>
+    <label>Rank estimate<select id="field"><option value="simulation">Simulated alliances</option><option value="custom">My rival readings</option></select></label>
+    <fieldset id="sim">
+    <p>Eight hypothetical warzones with 14 alliances each, including C0N and 9q6. There is no live leaderboard feed.</p>
+    <div class="inputs">
+    ${num('paceAdj','Rival capture delay, hours',state.rivalPace,-24,120)}
+    ${num('bonus','Rival final dust change, %',state.rivalBonus??0,-100,500)}
+    </div>
+    <p>Try −12 hours for faster rivals or +5% for stronger finishes. Both settings affect only simulated opponents.</p>
+    <p>${result.range&&own().length?'Current sensitivity range #'+result.range.join('–#')+' if rivals capture 24 hours earlier or later. ':''}A tie shows the full range of possible places.</p>
+    </fieldset>
+    <fieldset id="manual">
+    <label>Other alliances, one per line<textarea id="others" rows="4" placeholder="830000 56000&#10;800000 52000">${clean(state.custom)}</textarea></label>
+    <p>Enter Gold Dust and expected daily gain separated by a space. Use whole numbers without thousands separators. Exclude C0N and 9q6. Rank covers this sample only.</p>
+    </fieldset>
+    <h3>Optional leaderboard snapshot</h3>
+    <p>Enter the same completed server day for all readings. Zero means preseason. Blank balances use the model. Earlier route changes will affect future production, while recorded dust stays fixed.</p>
+    ${num('day','Day of readings (0–48)',state.day,0,48)}
+    <div class="inputs">${num('a0','C0N Gold Dust',state.actual[0],0,1e9,true)}${num('a1','9q6 Gold Dust',state.actual[1],0,1e9,true)}</div>
+    <details><summary>Calculation and sources</summary>
+    <p>The planner simulates hourly production from Dec 21, 2026 to the end of Feb 7, 2027. Cities open at server noon on days 3, 6, 10, 13, 17 and 20 and add 100 dust per level each hour. The Center produces 120 per level each hour from its ready date. Its level follows the modeled balance. Eight net changes apply on days ${P.battles.join(', ')} at 13:00.</p>
+    <p>Simulation uses 14 city portfolios per zone, each digit a city level. ${P.profiles.join(', ')}. C0N and 9q6 replace two portfolios in 823. The remaining simulated alliances in 823 can only use cities left over at each level. These illustrative portfolios have staggered acquisition times and omit combat strength, loss of territory and diplomacy.</p>
+    <p>In a custom field each rival finishes with its current dust plus the daily change times the remaining days, floored at zero. The other planned alliance is included. Your home rank does not determine this estimate.</p>
+    <p><a target="_blank" rel="noopener" href="https://www.lastwartutorial.com/season-7-week-1/">Unlock schedule</a> · <a target="_blank" rel="noopener" href="https://www.lastwartutorial.com/season-7-return-to-the-golden-realm/">City rates</a> · <a target="_blank" rel="noopener" href="https://cpt-hedge.com/guides/season-7-alliance-center">Center rates</a></p>
+    </details>
+    <p id="problem" role="alert"></p>
+    <footer><button class="minor" type="button" id="cancel">Cancel</button><button class="primary">Update forecast</button></footer></form>`);
+  $('field').value=state.field;
+  $('field').onchange=()=>{const custom=$('field').value==='custom';$('manual').hidden=$('manual').disabled=!custom;$('sim').hidden=$('sim').disabled=custom};
+  $('field').onchange();$('cancel').onclick=dismiss;
+  $('configure').onsubmit=e=>{
+    e.preventDefault();
+    try{
+      edit(s=>{
+        s.pace[t]=$('pace').valueAsNumber;s.centerDay[t]=$('build').valueAsNumber;
+        s.net[t]=$('war').valueAsNumber;s.offset[t]=$('adjust').valueAsNumber;
+        s.day=$('day').valueAsNumber;s.actual=['a0','a1'].map(id=>$(id).value===''?null:$(id).valueAsNumber);
+        s.field=$('field').value;s.custom=$('others').value;
+        if(s.field==='simulation'){s.rivalPace=$('paceAdj').valueAsNumber;s.rivalBonus=$('bonus').valueAsNumber}
+      });
+      dismiss();
+    }catch(err){$('problem').textContent=err.message}
+  };
+}
+function download(file,content) {
+  const url=URL.createObjectURL(content);
+  const a=document.createElement('a');a.href=url;a.download=file;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+async function saveChart(){
+  // Render only the planner's own data layers, with a dated scenario label.
+  const svg=$('atlas').cloneNode(true);
+  svg.querySelector('#hits').remove();
+  svg.setAttribute('viewBox','-30 -100 1060 1190');
+  svg.setAttribute('width','2120');svg.setAttribute('height','2380');
+  svg.insertAdjacentHTML('afterbegin','<rect x="-30" y="-100" width="1060" height="1190" fill="#f4e6cb"/>');
+  svg.insertAdjacentHTML('beforeend',`<text x="500" y="-59" font-size="26" fill="#16342e">Warzone 823 · ${state.active==='north'?'North opening':'South backup'} · Season 7 proposal</text>
+    ${data.map((f,t)=>`<text x="${t?750:250}" y="1048" font-size="19" fill="${Atlas.tones[t]}">${teams[t]} · ${f.stops.length} stops · ${comma(f.gold)} projected dust</text>`).join('')}
+    <text x="500" y="1075" font-size="14" fill="#4a554d">Follow the numbered stops. Circles are strongholds. Squares are cities. Confirm territory in game.</text>`);
+  const src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
+  try{
+    const image=new Image();image.src=src;await image.decode();
+    const canvas=document.createElement('canvas');canvas.width=2120;canvas.height=2380;
+    canvas.getContext('2d').drawImage(image,0,0);
+    const png=await new Promise(resolve=>canvas.toBlob(resolve));
+    if(!png)throw Error();
+    download('823-'+state.active+'-routes.png',png);
+  }catch{msg('Map export failed. Save the plan file instead.')}
+  finally{URL.revokeObjectURL(src)}
+}
+function files(){
+  show('Plan files',`<p>Changes stay in this browser when local storage is available.</p>
+    <button class="menu" id="png">${icon('map')}<span>Download route map<span class="sub">Full PNG of both alliances on the ${state.active} plan</span></span></button>
+    <button class="menu" id="backup">${icon('download')}<span>Save editable plan<span class="sub">Both routes, timing and forecast settings in JSON</span></span></button>
+    <button class="menu" id="load">${icon('upload')}<span>Open saved plan<span class="sub">Restore a JSON file saved by this app</span></span></button>`);
+  $('png').onclick=()=>{dismiss();saveChart()};
+  $('backup').onclick=()=>{download('C0N-823-planner.json',new Blob([JSON.stringify({format:key,state},null,2)],{type:'application/json'}));dismiss()};
+  $('load').onclick=()=>$('import').click();
+}
+$('import').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  try{
+    if(f.size>500000)throw Error();
+    const obj=JSON.parse(await f.text());
+    if(obj.format!==key)throw Error();
+    P.validate(obj.state);
+    edit(s=>{for(const k of Object.keys(P.defaults()))s[k]=obj.state[k]},true);dismiss();msg('Plan restored. Use Undo to go back.');
+  }catch{show('Could not open plan','<p>Choose a valid JSON file saved by this app. Your current plan is unchanged.</p>')}
+};
+$('guide').onclick=()=>show('Using the map',`<h3>Plan one alliance at a time</h3>
+  <p>C0N is teal and 9q6 is pink. Select either name to change its route. Day 1 is Dec 21, 2026. Select a highlighted tile to add it. Hover for a forecast before adding.</p>
+  <p>Numbers on planned tiles show capture order. Circles are strongholds and squares are cities. On unplanned tiles the small numbers show building levels. Letters and numbers along the edges are local grid references.</p>
+  <h3>Try a different route</h3>
+  <p>Select a stop to delay it or remove it and everything after it. You can branch from earlier territory. Use Clear route for a fresh start. Undo and redo also work with keyboard shortcuts.</p>
+  <p>Each side can hold eight cities and eight strongholds with two daily captures of each kind. Special landmarks are for reference. Check ownership and eligibility in game.</p>
+  <h3>Compare the outcomes</h3>
+  <p>The default paths are symmetric. Try adding J12 and J8 to the original C0N north plan to test two additional cities. Check the live map before committing.</p>
+  <p>Rank is a scenario, and equal production can give equal ranks. Open Assumptions for the simulated field or enter rival scores. Use Plan files to export the map.</p>
+  <p><a href="https://wiki.lastwar.com/en/tools/s7-world-map" target="_blank" rel="noopener">Official map data</a></p>`);
+$('transfer').onclick=files;$('settings').onclick=assumptions;
+$('stops').onclick=e=>{const b=e.target.closest('.stop');if(b)editStop(+b.dataset.step)};
+$('undo').onclick=()=>rewind(true);$('redo').onclick=()=>rewind(false);
+$('clear').onclick=()=>confirmAction('Clear '+teams[team()]+' route?','This removes its capture order on the '+state.active+' plan. The other alliance keeps its route.','Clear route',()=>edit(s=>s[s.active][s.team]=[],true));
+$('restore').onclick=()=>confirmAction('Restore '+state.active+' routes?','Restore the original capture order for both alliances on this plan. Forecast assumptions stay the same.','Restore both',()=>edit(s=>s[s.active]=P.preset(s.active),true));
+for(const dir of ['north','south'])$(dir).onclick=()=>{choose({active:dir},true);$('stops').scrollTop=0};
+for(const t of [0,1])$('team'+t).onclick=()=>{choose({team:t});$('stops').scrollTop=0};
+document.addEventListener('keydown',e=>{
+  if($('modal').open)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();rewind(!e.shiftKey)}
+  if(e.target.dataset?.id&&['Enter',' '].includes(e.key)){e.preventDefault();selectTile(e.target.dataset.id)}
+});
+const view=$('viewport'), scene=$('scene'), drag=new Map();
+let scale=1,x=0,y=0,tapping=null,moveTimer;
+function locate(smooth=false){
+  const w=view.clientWidth,h=view.clientHeight;
+  const clamp=(pos,size)=>Math.max(Math.min(0,size-scale*1060)-12,Math.min(Math.max(0,size-scale*1060)+12,pos));
+  x=clamp(x,w);y=clamp(y,h);
+  scene.classList.toggle('moving',smooth);clearTimeout(moveTimer);
+  if(smooth)moveTimer=setTimeout(()=>scene.classList.remove('moving'),350);
+  scene.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+  $('tip').hidden=true;
+}
+function frame(focus){
+  const w=view.clientWidth,h=view.clientHeight;
+  let left=0,right=1060,top=0,bottom=1060;
+  if(focus){
+    const stops=data.flatMap(d=>d.stops);
+    if(stops.length){
+      const xx=stops.map(n=>30+Atlas.pt(n)[0]),yy=stops.map(n=>30+Atlas.pt(n)[1]);
+      left=Math.min(...xx)-90;right=Math.max(...xx)+90;top=Math.min(...yy)-64;bottom=Math.max(...yy)+64;
+    }
+  }
+  scale=Math.min(2.4,w/(right-left),h/(bottom-top));x=(w-scale*(right+left))/2;y=(h-scale*(bottom+top))/2;locate(true);
+}
+function magnify(factor,cx=view.clientWidth/2,cy=view.clientHeight/2){
+  const next=Math.max(Math.min(view.clientWidth,view.clientHeight)/1060,Math.min(3.5,scale*factor));
+  x=cx-(cx-x)*next/scale;y=cy-(cy-y)*next/scale;scale=next;locate();
+}
+$('fit').onclick=()=>frame(false);$('focus').onclick=()=>frame(true);
+$('in').onclick=()=>magnify(1.3);$('out').onclick=()=>magnify(1/1.3);
+view.addEventListener('wheel',e=>{
+  if(e.target.closest('button'))return;
+  e.preventDefault();
+  const b=view.getBoundingClientRect();
+  magnify(Math.exp(-Math.max(-160,Math.min(160,e.deltaY))*0.0022),e.clientX-b.left,e.clientY-b.top);
+},{passive:false});
+const distance=()=>{const [a,b]=[...drag.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+view.onpointerdown=e=>{
+  if(e.target.closest('button')||e.button!==0)return;
+  view.setPointerCapture(e.pointerId);
+  drag.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  tapping=drag.size===1?{id:e.target.dataset.id,x:e.clientX,y:e.clientY}:null;
+  $('tip').hidden=true;
+};
+view.onpointermove=e=>{
+  const last=drag.get(e.pointerId);
+  if(!last){updateTip(e.target.dataset.id,e);return}
+  const pre=drag.size===2?distance():0;
+  drag.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(tapping&&Math.hypot(e.clientX-tapping.x,e.clientY-tapping.y)<5)return;
+  tapping=null;
+  if(drag.size===2&&pre>0){
+    const [a,b]=[...drag.values()],rect=view.getBoundingClientRect();
+    magnify(distance()/pre,(a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top);
+  }else{x+=e.clientX-last.x;y+=e.clientY-last.y;locate()}
+};
+view.onpointerup=e=>{
+  if(!drag.delete(e.pointerId))return;
+  const sel=tapping;tapping=null;
+  if(sel?.id&&Math.hypot(e.clientX-sel.x,e.clientY-sel.y)<6)selectTile(sel.id);
+};
+view.onpointercancel=e=>{drag.delete(e.pointerId);tapping=null};
+view.onpointerleave=()=>$('tip').hidden=true;
+Atlas.initialize();
+render(true);
+new ResizeObserver(()=>frame(false)).observe(view);
+
+</script>
+</body></html>
