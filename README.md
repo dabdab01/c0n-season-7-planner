@@ -36,6 +36,18 @@ Open **Game rules** under **Capture order** to see the selected alliance’s lim
 
 For a comparison using your own data, choose **My rival readings**. Enter each rival's balance and expected daily change on one line, separated by a space. Set the completed server day. This ranks the two planned alliances against the entries you supply.
 
+## War and rewards
+
+Select **C0N** or **9q6**, then **War & rewards** below the forecast. The preview recalculates as you edit. **Update forecast** applies the settings to that alliance across all routes. **Cancel** discards the preview. You can undo an applied change and save both alliances’ settings in **Plan files**.
+
+**Total War Merit** can qualify an alliance for a higher [final reward tier](https://www.lastwartutorial.com/season-7-return-to-the-golden-realm/). For example, an alliance ranked 15th in Gold Dust with 1.5M dust and 3rd in Total War Merit would qualify for the 4–10 tier. Its Gold Dust rank stays 15th. Check the in-game settlement screen for the final decision.
+
+- Enter an expected final War Merit rank, or leave it blank to use Gold Dust alone. To estimate the rank, select **Merit totals**. Enter the alliance’s projected final total and one rival total per line. Include the partner and every possible rival at or above your score. The estimate depends on those inputs. No live rankings are retrieved.
+- Tied positions can span multiple tiers. With **My rival readings**, the Gold Dust ranking only covers your sample. The preview shows any independent merit qualification and leaves the tier blank when it cannot establish one.
+- For each of eight [Conquest rounds](https://www.lastwartutorial.com/season-7-the-ultimate-strategy-guide-for-season-7-growth-captures-and-war/), **Default** uses the net amount in Assumptions. **Attack**, **Defend** and **Skip** replace that amount for one round. A recorded end-of-day balance covers earlier rounds.
+- On attack, enter the target’s Gold Dust and your projected loot share. For defense, the planner uses your own balance at 13:00 server time. Each destroyed support costs 3% and the Center costs 6%, up to 18% total. Set only buildings that could be present in that battle. Check the in-game loot cap and contribution split.
+- The preview compares day 49 against the same route with no further combat. Earlier battles can affect later Center production. Rival forecasts and War Merit inputs stay fixed when you edit a battle.
+
 ## Run locally
 
 Open `planner/index.html` for development. Node.js 22 or later can build the standalone app and run the tests.

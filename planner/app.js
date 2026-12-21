@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const paths={
+ trophy:'M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2q0 5 5 5m9-7h4v2q0 5-5 5m-4 2v6m-5 1h10',
  compare:'M3 21h18M5 17v-5h3v5zm6 0V7h3v10zm6 0V3h3v14z',
  undo:'M3 11h11a6 6 0 0 1 0 12H8M8 6l-5 5 5 5',redo:'M21 11H10a6 6 0 0 0 0 12h6M16 6l5 5-5 5',
  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
@@ -22,6 +23,10 @@ const short=n=>Locale.current!=='en'&&Math.abs(n)>=10000?
   +(n/10000).toFixed(2)+(Locale.current==='zh-Hant'?'萬':'万'):
   Locale.current!=='en'?comma(n):Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':Math.abs(n)>=1000?+(n/1000).toFixed(1)+'k':String(n);
 const rank=r=>r.best===r.worst?'#'+r.best:'#'+r.best+'–'+r.worst;
+const bandText=(start,end)=>start===end?String(start):start+'–'+end;
+const signed=n=>(n>0?'+':'')+comma(n);
+const tierText=r=>r.bands.length?r.bands.map(t=>bandText(t.start,t.end)).join(' / ')+(r.uncertain?' ?':''):'—';
+const tierLabel=r=>tr(r.meritOnly?'viaMerit':'rewardTier');
 const clock=h=>(Locale.current==='en'?'D'+(Math.floor(h/24)+1):tr('day',Math.floor(h/24)+1))+' · '+String(h%24).padStart(2,'0')+':00';
 const clean=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let state=P.defaults(), data, notice, canSave=true;
@@ -116,6 +121,8 @@ function render(move=false){
     const target=r['top'+n], gap=me.gold-target;
     return `<div class="margin" title="${target===null?'':comma(target)+' '+tr('gold')}">${tr(r.partial?'sampleTop':'top',n)}<strong>${target===null?tr('moreRivals'):gap===0?tr('tied'):tr(gap>0?'ahead':'short',short(Math.abs(gap)))}</strong></div>`;
   }).join('');
+  $('rewardLine').innerHTML=`<strong>${tierLabel(me.reward)} · ${tierText(me.reward)}</strong>
+    <span class="sub">${tr('merit')} ${me.merit?rank(me.merit):'—'}${me.reward.upgraded?' · '+tr('meritBoost'):''}</span>`;
   $('counts').innerHTML=Object.entries(P.limits).map(([k,limit])=>{
     const used=P.count(own(),k),full=used===limit.held;
     return `<span class="${full?'full':''}"><b>${used}/${limit.held}</b> ${limit.plural}${full?' '+tr('full'):''}</span>`;
@@ -301,7 +308,8 @@ function compareCities(){
       const times=after.stops.slice(-count).map(n=>clock(n.hour)).join(' / ');
       return `<button class="option" data-option="${i}">
         <span>${refs}<span class="sub">${times}</span></span>
-        <span>${rank(after.rank)}<span class="sub">+${comma(after.gold-current.gold)} ${tr('dust')}</span></span>
+        <span>${rank(after.rank)}<span class="sub">${signed(after.gold-current.gold)} ${tr('dust')}</span>
+          <span class="sub">${tierLabel(after.reward)} · ${tierText(after.reward)}</span></span>
         <span class="add">${tr('add')}</span></button>`;
     }).join('');
     return lines?`<h3>${heading}</h3>${lines}`:'';
@@ -322,6 +330,148 @@ function compareCities(){
   };
 }
 $('compare').onclick=compareCities;
+// The campaign editor works on a draft. Only Update forecast commits it.
+function warEditor(){
+  const t=team(),saved=state.campaigns[t], me=data[t], merit=saved.merit;
+  const totals=merit!==null&&typeof merit==='object';
+  const noWars=P.project(me.stops,{centerDay:state.centerDay[t],offset:state.offset[t],
+    actual:state.actual[t],day:state.day}).gold;
+  const amount=(id,label,value,max,min=0)=>`<label>${label}<input type="number" inputmode="numeric"
+    id="${id}" min="${min}" max="${max}" step="1" value="${Number.isInteger(value)?value:''}"></label>`;
+  function roundRow(event,i){
+    const r=saved.rounds[i],d=event.day;
+    const date=new Date(Date.UTC(2026,11,20+d)).toLocaleDateString(Locale.current,{month:'short',day:'numeric',timeZone:'UTC'});
+    const title=`<span class="roundDay">${tr('day',d)}<span class="sub">${date}</span></span>`;
+    if(event.included)return `<div class="battleLine closed">${title}<span>${tr('included')}</span></div>`;
+    const roles=['base','attack','defense','skip'].map(role=>
+      `<option value="${role}" ${event.role===role?'selected':''}>${tr(role)}</option>`).join('');
+    const supports=[0,1,2,3,4].map(n=>`<option ${r?.supports===n?'selected':''}>${n}</option>`).join('');
+    return `<div class="battle">
+      <div class="battleLine">${title}<select id="role${i}" aria-label="${tr('day',d)} · ${tr('battleRole')}">${roles}</select>
+        <strong id="delta${i}"></strong></div>
+      <fieldset id="battle${i}" hidden>
+        <div id="targetBox${i}" class="inputs">
+          ${amount('target'+i,tr('targetBalance'),r?.role==='attack'?r.target:null,1e9)}
+          ${amount('share'+i,tr('lootShare'),r?.role==='attack'?r.share:100,100)}
+        </div>
+        <div class="inputs">
+          <label>${tr('supportLoss')}<select id="supports${i}">${supports}</select></label>
+          <label class="centerCheck"><input id="center${i}" type="checkbox" ${r?.center?'checked':''}>${tr('centerLost')}</label>
+        </div>
+        <div class="sub" id="impact${i}"></div>
+      </fieldset>
+    </div>`;
+  }
+  const table=P.tiers.map(b=>`<tr><th scope="row">${bandText(b.start,b.end)}</th>
+    <td>${b.floor?'#'+bandText(b.from,b.to):'—'}</td><td>${b.floor?comma(b.floor):'—'}</td></tr>`).join('');
+  show(teams[t]+' · '+tr('campaign'),`<form id="warForm" novalidate>
+    <div id="warPreview" aria-live="polite"></div>
+    <p class="sub">${tr('campaignScope',teams[t])}</p>
+    ${me.rank.partial?'<p class="rulebox">'+tr('partialReward')+'</p>':''}
+    <h3>${tr('meritTitle')}</h3>
+    <div class="inputs meritInputs">
+      <label>${tr('meritMethod')}<select id="meritMode"><option value="rank">${tr('enterRank')}</option>
+        <option value="totals" ${totals?'selected':''}>${tr('useTotals')}</option></select></label>
+      <div id="rankBox">${amount('meritPosition',tr('meritPosition'),totals?null:merit,999,1)}</div>
+      <div id="totalBox">${amount('ownMerit',tr('ownMerit',teams[t]),totals?merit.total:null,1e12)}</div>
+    </div>
+    <div id="rivalMeritBox">
+      <label>${tr('rivalMerit')}<textarea id="meritList" rows="2" placeholder="900000&#10;850000">${totals?merit.peers.join('\n'):''}</textarea></label>
+      <p>${tr('meritPeers',teams[1-t])}</p>
+    </div>
+    <p id="meritHelp"></p>
+    <details><summary>${tr('qualify')}</summary><p>${tr('tierHelp')}</p>
+      <table class="tierTable"><thead><tr><th>${tr('rewardTier')}</th><th>${tr('merit')}</th><th>${tr('dustFloor')}</th></tr></thead>
+      <tbody>${table}</tbody></table>
+      <p><a target="_blank" rel="noopener" href="https://www.lastwartutorial.com/season-7-return-to-the-golden-realm/">${tr('tierSource')}</a></p>
+    </details>
+    <h3>${tr('conquest')}</h3>
+    <p>${tr('roundHelp',signed(state.net[t]))}</p>
+    <details><summary>${tr('battleMath')}</summary><p>${tr('battleHelp')}</p>
+      <p><a target="_blank" rel="noopener" href="https://www.lastwartutorial.com/season-7-the-ultimate-strategy-guide-for-season-7-growth-captures-and-war/">${tr('battleSource')}</a></p>
+    </details>
+    <div id="rounds">${me.events.map(roundRow).join('')}</div>
+    <footer><button type="button" class="minor" id="cancel">${tr('cancel')}</button>
+      <button class="primary" id="applyWars">${tr('update')}</button></footer>
+  </form>`);
+  const value=id=>$(id).valueAsNumber;
+  function collect(){
+    const byTotal=$('meritMode').value==='totals';
+    $('rankBox').hidden=byTotal;
+    $('totalBox').hidden=$('rivalMeritBox').hidden=!byTotal;
+    const input=$('meritPosition');
+    const merit=byTotal?{total:value('ownMerit'),peers:$('meritList').value.trim().split(/\s+/)
+      .map(token=>/^\d+$/.test(token)?Number(token):NaN)}:
+      input.value===''&&!input.validity.badInput?null:input.valueAsNumber;
+    const rounds=me.events.map((event,i)=>{
+      if(event.included)return saved.rounds[i];
+      const role=$('role'+i).value, attack=role==='attack';
+      $('battle'+i).hidden=!attack&&role!=='defense';
+      $('targetBox'+i).hidden=!attack;
+      if(role==='base')return null;
+      if(role==='skip')return {role};
+      const r={role,supports:+$('supports'+i).value,center:$('center'+i).checked};
+      if(attack)Object.assign(r,{target:value('target'+i),share:value('share'+i)});
+      return r;
+    });
+    return {merit,rounds};
+  }
+  function preview(){
+    const draft=collect();
+    const out=$('warPreview');
+    try{
+      P.checkCampaign(draft);
+      const next=structuredClone(state);
+      next.campaigns[t]=draft;
+      const f=P.forecast(next)[t];
+      const metric=(label,summary)=>`<div><span>${label}</span><strong>${summary}</strong></div>`;
+      out.innerHTML=`<div class="warStats">${metric(tr('finalGold'),comma(f.gold))}${metric(tr(f.rank.partial?'sample':'dustRank'),rank(f.rank))}${metric(tierLabel(f.reward),tierText(f.reward))}</div>
+        <div class="warDelta">${tr(f.events.some(e=>e.included)?'vsFuture':'vsPeace',signed(f.gold-noWars))}${f.reward.upgraded?' · '+tr('viaMerit'):''}</div>`;
+      let note=tr('meritUnknown');
+      if(f.merit){
+        const m=f.merit,band=P.tiers.find(b=>b.from<=m.best&&m.best<=b.to);
+        note=tr('merit')+' '+rank(m)+' · ';
+        if(m.best!==m.worst)note+=tr('tieHelp');
+        else if(!band)note+=tr('noMeritTier');
+        else note+=tr(f.gold>=band.floor?'meritMet':'meritGap',bandText(band.start,band.end),comma(Math.abs(f.gold-band.floor)));
+      }
+      $('meritHelp').textContent=note;
+      f.events.forEach((e,i)=>{
+        if(e.included)return;
+        const delta=$('delta'+i);
+        delta.textContent=signed(e.delta);
+        delta.className=e.delta<0?'loss':e.delta>0?'gain':'';
+        const r=draft.rounds[i];
+        if(e.role==='attack'||e.role==='defense'){
+          const attack=e.role==='attack';
+          $('impact'+i).textContent=tr(attack?'lootFormula':'lossFormula',comma(attack?r.target:e.before),e.pct,
+            ...(attack?[r.share]:[]));
+        }
+      });
+      $('applyWars').disabled=false;
+      return draft;
+    }catch(error){
+      out.textContent=error.message;
+      $('meritHelp').textContent='';
+      me.events.forEach((e,i)=>{
+        if(!e.included){$('delta'+i).textContent='—';$('impact'+i).textContent=''}
+      });
+      $('applyWars').disabled=true;
+    }
+  }
+  $('cancel').onclick=dismiss;
+  $('warForm').oninput=preview;
+  $('warForm').onchange=preview;
+  $('warForm').onsubmit=e=>{
+    e.preventDefault();
+    const draft=preview();
+    if(!draft)return;
+    edit(s=>s.campaigns[t]=draft);
+    dismiss();
+  };
+  preview();
+}
+$('campaign').onclick=warEditor;
 function assumptions(){
   const t=team(),result=data[t];
   const num=(id,label,value,min,max,optional=false)=>`<label>${label}<input id="${id}" type="number" value="${value??''}" min="${min}" max="${max}" placeholder="${tr('useModel')}" ${optional?'':'required'}></label>`;
@@ -335,6 +485,7 @@ function assumptions(){
     ${num('adjust',tr('offset'),state.offset[t],-10000000,10000000)}
     </div>
     <p>${tr('lossHelp')}</p>
+    <p>${tr('netHelp')}</p>
     <h3>${tr('compareField')}</h3>
     <label>${tr('estimate')}<select id="field"><option value="simulation">${tr('simulation')}</option><option value="custom">${tr('custom')}</option></select></label>
     <fieldset id="sim">

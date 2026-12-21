@@ -100,6 +100,12 @@ h2{font-size:20px;font-weight:680;letter-spacing:-.65px}
 #margins{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .margin{border-top:1px solid var(--rule);padding-top:10px;font-size:12px;color:var(--muted)}
 .margin strong{font-size:14px;color:var(--ink);display:block;margin-top:1px}
+#campaign{display:flex;gap:10px;text-align:left;width:100%;margin-top:13px;padding:11px 0 0;border-top:1px solid var(--rule);font-size:13px;white-space:normal}
+#campaign .ico{color:var(--accent);width:22px;height:22px}
+#rewardLine{flex:1;overflow-wrap:anywhere}
+#rewardLine .sub{display:block;margin-top:3px}
+.campaignLink{color:var(--accent);font-size:12px;border:1px solid #c8d8ce;border-radius:7px;padding:9px;text-align:center}
+#campaign:hover .campaignLink{background:var(--shade)}
 #itinerary{display:flex;flex-direction:column;flex:1;min-height:215px;padding:20px var(--gutter) 0}
 #itinerary h2{font-size:17px}
 #itinerary h2 .sub{letter-spacing:0;margin-left:5px}
@@ -142,7 +148,8 @@ h2{font-size:20px;font-weight:680;letter-spacing:-.65px}
 .stop:hover{background:#f5f5ee}
 .empty{border-top:1px solid var(--rule);padding-top:14px;color:var(--muted)}
 dialog{width:min(520px,94vw);max-height:89dvh;overflow:auto;border:none;border-radius:15px;box-shadow:0 20px 80px #05181455;padding:24px;color:var(--ink);background:var(--paper)}
-dialog[open]{animation:reveal .18s ease-out}
+dialog[open]{animation:dialogIn .18s ease-out}
+@keyframes dialogIn{from{translate:0 4px}to{translate:0 0}}
 dialog::backdrop{background:#0c232372;backdrop-filter:blur(3px)}
 dialog>.row{margin-bottom:10px}
 dialog h3{font-size:15px;letter-spacing:-.2px;margin:17px 0 8px}
@@ -164,6 +171,49 @@ footer{display:flex;justify-content:flex-end;gap:10px;align-items:center;border-
 .menu{width:100%;text-align:left;padding:16px 2px;justify-content:flex-start;border-bottom:1px solid var(--rule);gap:16px}
 .menu .sub{display:block;margin-top:4px;white-space:normal}
 .menu svg{width:21px;height:21px;color:var(--accent)}
+dialog:has(#warForm){width:min(580px,95vw);scroll-padding:130px 0 80px}
+#warForm [hidden]{display:none}
+#warPreview{position:sticky;z-index:1;top:-24px;background:#123532;color:#fff;border-radius:9px;padding:13px 15px;font-size:13px}
+.warStats{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;font-size:12px;color:#c8dcd4}
+.warStats>div{display:flex;flex-direction:column;justify-content:space-between;overflow-wrap:anywhere}
+.warStats strong{display:block;color:#fff;font-size:clamp(15px,3.8vw,21px);letter-spacing:-.4px;font-weight:650;margin-top:3px}
+.warStats>div:last-child strong{color:#f6d299}
+.warDelta{border-top:1px solid #ffffff35;margin-top:8px;padding-top:7px;font-size:12px}
+#warForm .inputs{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+#warForm h3{font-size:16px}
+#warForm input,#warForm select,#warForm textarea{min-width:0}
+#warForm select,#warForm input[type=number]{height:40px}
+#warForm summary{color:var(--accent)}
+#meritHelp{font-weight:550;color:var(--accent)}
+.tierTable{font-size:12px;margin-top:12px;width:100%;border-collapse:collapse}
+.tierTable :is(th,td){padding:6px;text-align:right;border-bottom:1px solid var(--rule)}
+.tierTable th:first-child{text-align:left}
+.tierTable thead{background:var(--shade)}
+#rounds{margin-top:10px}
+.battleLine{display:grid;grid-template-columns:1fr 1.45fr 1fr;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--rule);font-size:13px}
+.roundDay{font-weight:600}
+.roundDay .sub{display:block}
+.battleLine select{margin:0}
+.battleLine strong{text-align:right;overflow-wrap:anywhere}
+.battleLine.closed span+span{grid-column:2/-1;color:var(--muted);text-align:right}
+.gain{color:#036963}
+.loss{color:#a83444}
+.battle fieldset{min-width:0;margin:0 0 10px;background:#f3f5ed;padding:2px 13px 10px;border-radius:7px}
+.centerCheck{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.centerCheck input{width:18px;height:18px;flex:none;accent-color:var(--accent);margin:0}
+#warForm footer{margin-top:0;position:sticky;bottom:-24px;background:var(--paper);padding:12px 0;z-index:1}
+@media(max-width:780px){
+ #warPreview{top:-18px}
+ #warForm footer{bottom:-18px}
+ #warForm :is(input,textarea,select){font-size:16px}
+}
+@media(max-width:440px){
+ #warPreview{padding:10px}.warStats{font-size:11px;gap:6px}
+ .battleLine{gap:6px;grid-template-columns:65px minmax(0,1fr) 85px;font-size:12px}
+ .battleLine select{padding-inline:4px}
+ #warForm footer button{font-size:13px}
+}
+@media(max-height:520px){#warForm footer,#warPreview{position:static}dialog:has(#warForm){scroll-padding:12px}}
 .option{display:grid;grid-template-columns:1fr auto auto;gap:13px;width:100%;text-align:left;white-space:normal;border-top:1px solid var(--rule);padding:11px 0}
 .option .sub{display:block;margin-top:3px}
 .option>span:nth-child(2){text-align:right;color:var(--accent)}

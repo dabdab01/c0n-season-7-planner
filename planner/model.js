@@ -11,6 +11,20 @@ const Planner = (function (geo,tr) {
   const unlock = [0, 3, 6, 10, 13, 17, 20];
   const center = [0,15,45,90,150,225,315,425,555,705,905,1115,1335,1565,1805,2055,2315,2585,2865,3165].map(n => n * 1000);
   const battles = [24,27,31,34,38,41,45,48];
+  const battleHours=new Map(battles.map((d,i)=>[(d-1)*24+13,i]));
+  // Season VII > Settlement > Alliance. Each row is a Gold Dust position
+  // band, optionally unlocked by a separate Total War Merit band and floor.
+  const tiers=[
+    {start:1,end:1},
+    {start:2,end:3,from:1,to:1,floor:2400000},
+    {start:4,end:10,from:2,to:3,floor:1200000},
+    {start:11,end:20,from:4,to:10,floor:600000},
+    {start:21,end:50,from:11,to:20,floor:500000},
+    {start:51,end:80,from:21,to:50,floor:400000},
+    {start:81,end:120,from:51,to:80,floor:300000},
+    {start:121,end:999}
+  ];
+  const bounded=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
   const nodes = new Map();
 
   // The source numbers columns right to left in units of half a site.
@@ -24,10 +38,14 @@ const Planner = (function (geo,tr) {
   function preset(name) {
     return geo.sets[name].map(list => list.map(id=>({id,wait:0})));
   }
+  function campaign(){
+    return {merit:null,rounds:battles.map(()=>null)};
+  }
   function defaults() {
     return {
       ...Object.fromEntries(plans.map(dir=>[dir,preset(dir)])), active:'west', team:0,
       pace:[6,6], net:[0,0], centerDay:[2,2], offset:[0,0],
+      campaigns:teams.map(campaign),
       field:'simulation', rivalPace:0, rivalBonus:0, custom:'', day:0, actual:[null,null]
     };
   }
@@ -38,6 +56,9 @@ const Planner = (function (geo,tr) {
         ['north','south'].includes(saved.active)){
       saved={...saved,west:current?.west??preset('west'),westBackup:current?.westBackup??preset('westBackup'),
         active:current?saved.active:'west'};
+    }
+    if(saved && !Object.hasOwn(saved,'campaigns')){
+      saved={...saved,campaigns:current?.campaigns??teams.map(campaign)};
     }
     return validate(saved);
   }
@@ -116,15 +137,44 @@ const Planner = (function (geo,tr) {
     while(i>1 && dust<center[i-1]) i--;
     return i;
   }
+  function checkCampaign(c) {
+    const m=c?.merit;
+    if(m!==null && !bounded(m,1,999) && !(m && bounded(m.total,0,1e12) &&
+        Array.isArray(m.peers)&&bounded(m.peers.length,1,998)&&m.peers.every(x=>bounded(x,0,1e12))))
+      throw Error(tr('meritError'));
+    if(!Array.isArray(c.rounds)||c.rounds.length!==battles.length)throw Error(tr('invalidSettings'));
+    c.rounds.forEach((r,i)=>{
+      if(r===null || r?.role==='skip')return;
+      if(!['attack','defense'].includes(r?.role)||!bounded(r.supports,0,4)||typeof r.center!=='boolean'||
+         (r.role==='attack'&&(!bounded(r.target,0,1e9)||!bounded(r.share,0,100))))
+        throw Error(tr('roundError',battles[i]));
+    });
+  }
+  function resolveBattle(before,r,net=0){
+    const role=r?.role??'base';
+    const pct=(r?.supports??0)*3+(r?.center?6:0);
+    // A joint attack takes the selected alliance's share. The defending
+    // alliance loses the full amount regardless of the number of attackers.
+    const delta=role==='attack'?Math.round(r.target*pct*r.share/10000)
+      :role==='defense'?-Math.round(before*pct/100)
+      :role==='skip'?0:Math.max(-before,net);
+    return {role,before,pct,delta:delta||0};
+  }
   // A reading replaces the balance at the end of the specified day. Never
   // replay income or a battle that is already included in that reading.
-  function project(stops,{centerDay=2,net=0,day=0,actual=null,offset=0}={}) {
+  function project(stops,{centerDay=2,net=0,day=0,actual=null,offset=0,rounds=[]}={}) {
     let gold=0, cities=0, pointer=0, lvl=0;
     const daily=[0];
-    const events = new Set(battles.map(d=>(d-1)*24+13));
+    const events=[];
     for (let h=0;h<days*24;h++) {
       while (pointer<stops.length && stops[pointer].hour<=h) cities+=stops[pointer++].rate;
-      if(events.has(h)) gold=Math.max(0, gold + net);
+      if(battleHours.has(h)){
+        const i=battleHours.get(h);
+        const included=actual!==null&&battles[i]<=day;
+        const event=resolveBattle(gold,rounds[i],net);
+        events.push({...event,day:battles[i],included});
+        gold+=event.delta;
+      }
       lvl=h>=(centerDay-1)*24?level(gold):0;
       gold+=cities+lvl*120;
       if ((h+1)%24===0) {
@@ -133,7 +183,7 @@ const Planner = (function (geo,tr) {
         daily.push(gold);
       }
     }
-    return {gold,cities,level:level(gold),daily,stops};
+    return {gold,cities,level:level(gold),daily,stops,events};
   }
 
   // Synthetic portfolios, ordered by city level. No power ranking is used
@@ -184,9 +234,35 @@ const Planner = (function (geo,tr) {
     const worst=1+sorted.filter(g=>g>=value).length;
     return {best,worst,partial,size:peers.length+1,top10:sorted[9]??null,top20:sorted[19]??null};
   }
+  function meritRank(input){
+    if(input===null)return null;
+    if(typeof input==='number')return {best:input,worst:input};
+    const {best,worst}=compare(input.total,input.peers);
+    return {best,worst};
+  }
+  // A rank within a hand-picked Gold Dust sample cannot earn a season tier.
+  // Evaluate every merit band touched by a tie, including an unmet floor.
+  function reward(rank,gold,merit){
+    const dust=rank.partial?[]:tiers.filter(t=>t.start<=rank.worst&&t.end>=rank.best);
+    const byMerit=new Set();
+    if(merit)for(let i=merit.best;i<=merit.worst;i++){
+      const band=tiers.find(t=>t.from<=i&&i<=t.to&&gold>=t.floor);
+      byMerit.add(band??null);
+    }
+    const possible=new Set();
+    for(const g of dust.length?dust:[null]){
+      for(const m of byMerit.size?byMerit:[null]){
+        possible.add(!m||g&&g.start<=m.start?g:m);
+      }
+    }
+    const bands=tiers.filter(t=>possible.has(t));
+    return {bands,uncertain:possible.has(null),meritOnly:rank.partial,
+      upgraded:!!dust.length&&bands.some(t=>t.start<dust.at(-1).start)};
+  }
   function forecast(s) {
     const results=s[s.active].map((route,t)=>project(timing(route,s.pace[t]),{
-      centerDay:s.centerDay[t],net:s.net[t],day:s.day,actual:s.actual[t],offset:s.offset[t]}));
+      centerDay:s.centerDay[t],net:s.net[t],day:s.day,actual:s.actual[t],offset:s.offset[t],
+      rounds:s.campaigns[t].rounds}));
     const custom=s.field==='custom';
     const simulated=p=>rivals(p,results).map(gold=>Math.round(gold*(100+(s.rivalBonus??0))/100));
     const peers=custom ? parseRivals(s.custom).map(([balance,change])=>Math.max(0,balance+(days-s.day)*change))
@@ -194,6 +270,8 @@ const Planner = (function (geo,tr) {
     for(let t=0;t<2;t++){
       const others=[...peers,results[1-t].gold];
       results[t].rank=compare(results[t].gold,others,custom);
+      results[t].merit=meritRank(s.campaigns[t].merit);
+      results[t].reward=reward(results[t].rank,results[t].gold,results[t].merit);
       if(!custom) {
         const estimates=[s.rivalPace-24,s.rivalPace+24].map(p=>
           compare(results[t].gold,[...simulated(p),results[1-t].gold]));
@@ -285,11 +363,12 @@ const Planner = (function (geo,tr) {
     return choices.sort((a,b)=>b.after.gold-a.after.gold);
   }
   function validate(s) {
-    const bounded=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
     if (!s || !plans.includes(s.active)||!bounded(s.team,0,1)||
         !['simulation','custom'].includes(s.field)||typeof s.custom!=='string'||
         !bounded(s.rivalPace,-24,120)||!bounded(s.rivalBonus??0,-100,500)||!bounded(s.day,0,48))throw Error(tr('invalidSettings'));
     if(s.field==='custom')parseRivals(s.custom);
+    if(!Array.isArray(s.campaigns)||s.campaigns.length!==teams.length)throw Error(tr('invalidSettings'));
+    s.campaigns.forEach(checkCampaign);
     for (const [key,min,max] of [['centerDay',2,49],['pace',1,72],['net',-5000000,5000000],['offset',-10000000,10000000],['actual',0,1e9]]) {
       if(!Array.isArray(s[key])||s[key].length!==2||s[key].some(v=>!(key==='actual'&&v===null)&&!bounded(v,min,max)))throw Error(tr('invalidValue',tr(key)));
     }
@@ -318,6 +397,6 @@ const Planner = (function (geo,tr) {
     }
     return s;
   }
-  return {teams,days,battles,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,loadPlan,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
+  return {teams,days,battles,tiers,checkCampaign,resolveBattle,meritRank,reward,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,loadPlan,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
 })(typeof module==='undefined'?geography:require('./geography.js'),typeof module==='undefined'?tr:require('./messages.js'));
 if(typeof module!=='undefined')module.exports=Planner;
