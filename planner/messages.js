@@ -1,5 +1,23 @@
 // Column order is English, Japanese, Simplified Chinese, Traditional Chinese.
 const tr=(typeof module==='undefined'?Locale:require('./language.js')).add({
+  abandon: ["Abandon {0}","{0} を放棄","放弃 {0}","放棄 {0}"],
+  released: ["{0} abandoned","{0} 放棄済み","已放弃 {0}","已放棄 {0}"],
+  abandonTitle: ["Abandon a stronghold","採掘拠点の放棄","放弃采掘据点","放棄採掘據點"],
+  abandonRules: ["The planner allows 1 hour for abandonment. Check the timer in game. You keep your other tiles and can expand from any you still hold. Giving up a stronghold frees one slot but does not refund a daily capture.","放棄は1時間と仮定します。ゲーム内のタイマーを確認してください。ほかの領地は残り、どこからでも隣接マスに進めます。保有枠が1つ空いても、当日の占領回数は戻りません。","规划按放弃耗时1小时计算，请核对游戏内倒计时。其他领地会保留，可以从任一仍持有的地块扩张。放弃会腾出一个名额，但不会返还当日占领次数。","規劃按放棄耗時1小時計算，請核對遊戲內倒數計時。其他領地會保留，可以從任一仍持有的地塊擴張。放棄會騰出一個名額，但不會返還當日佔領次數。"],
+  protection: ["Check protection in game before anyone tries to retake the tile.","再占領の前にゲーム内で保護期間を確認してください。","重新占领前请在游戏中确认保护期。","重新佔領前請在遊戲中確認保護期。"],
+  noRecapture: ["The planner records one capture per tile and does not simulate recapture or transfer.","この計画では各マスの占領は1回までで、再占領や譲渡は扱いません。","规划器仅记录每个地块的首次占领，不模拟重新占领或转让。","規劃器僅記錄每個地塊的首次佔領，不模擬重新佔領或轉讓。"],
+  badRelease: ["Select a stronghold the alliance still holds.","連盟が保有中の採掘拠点を選んでください。","请选择联盟仍持有的采掘据点。","請選擇聯盟仍持有的採掘據點。"],
+  releaseTime: ["Free one slot after stop {0}. Abandonment finishes at {1} (+1h).","地点{0}の占領後に1枠空けます。放棄完了は {1}（1時間後）です。","在第{0}站后腾出一个名额。放弃将于 {1} 完成（耗时1小时）。","在第{0}站後騰出一個名額。放棄將於 {1} 完成（耗時1小時）。"],
+  keepStops: ["Keep all captures in the plan. New targets must touch territory you keep. The daily limit still applies.","これまでの占領順を維持します。次の目標は残る領地に隣接する必要があります。1日の上限は変わりません。","保留所有占领记录。新目标必须与保留的领地相邻，每日上限不变。","保留所有佔領紀錄。新目標必須與保留的領地相鄰，每日上限不變。"],
+  lastLand: ["This leaves no territory. Restart at a level 1 stronghold.","領地がなくなります。次はレベル1の拠点から再開してください。","放弃后将没有领地，需从1级据点重新开始。","放棄後將沒有領地，需從1級據點重新開始。"],
+  cancelRelease: ["Cancel abandonment","放棄を取り消す","取消放弃","取消放棄"],
+  releaseLocked: ["A later capture needs this slot. Remove that capture before cancelling abandonment.","後の占領でこの枠を使います。放棄を取り消す前にその地点を削除してください。","后续占领需要该名额。请先移除对应的占领，再取消放弃。","後續佔領需要該名額。請先移除對應的佔領，再取消放棄。"],
+  continuePlan: ["Keep the capture history","占領履歴を残して進む","保留占领记录并继续","保留佔領紀錄並繼續"],
+  abandonAndTake: ["Abandon {0} → Capture {1}","{0} を放棄 → {1} を占領","放弃 {0} → 占领 {1}","放棄 {0} → 佔領 {1}"],
+  nextAfter: ["Release {0} at {1}. Capture {2} at {3} from {4}.","{1} に {0} を放棄完了。{4} から進んで {3} に {2} を占領します。","{1} 放弃 {0} 完成。从 {4} 出发，{3} 占领 {2}。","{1} 放棄 {0} 完成。從 {4} 出發，{3} 佔領 {2}。"],
+  releaseKey: ["Gray × marks an abandoned stronghold. Numbers show the original capture order.","灰色の×は放棄した採掘拠点、数字は当初の占領順です。","灰色 × 表示已放弃的据点，数字为原占领顺序。","灰色 × 表示已放棄的據點，數字為原佔領順序。"],
+  releasedWhen: ["{0} abandoned at {1} · 1h","{0} の放棄完了 {1} · 1時間","{1} 已放弃 {0} · 1小时","{1} 已放棄 {0} · 1小時"],
+  stopDelayNote: ["Apply any delay changes separately.","待ち時間の変更は別途適用してください。","等待时间的更改需单独应用。","等待時間的變更需另行套用。"],
   // core
   north: ["North opening","北ルート","北线开局","北線開局"],
   south: ["South backup","南の予備ルート","南线备选","南線備選"],

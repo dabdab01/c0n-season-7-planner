@@ -21,6 +21,8 @@ Use the globe on the sign-in page or in the planner header to choose **English**
 
 Open **Game rules** under **Capture order** to see the selected alliance’s limits. Each alliance can hold [8 cities and 8 Digging Strongholds separately](https://www.lastwartutorial.com/season-7-return-to-the-golden-realm/). Trying to add a ninth opens a rule explanation and shows swaps that keep the remaining stops connected. The route stays unchanged until you choose **Swap**. The planner marks waits for the daily limit of two city war declarations or two stronghold captures.
 
+**Free a stronghold slot.** Select an earlier stronghold such as K1 and choose **Abandon K1**. This schedules the release after the last planned capture. The gray × marks the released site. At 8/8, selecting another reachable stronghold also offers a release followed by a new capture. Earlier captures still count toward the daily limit. The [strategy guide](https://www.lastwartutorial.com/season-7-the-ultimate-strategy-guide-for-season-7-growth-captures-and-war/) describes a one-hour wait. Check the timer and protection in game. The planner allows one visit per site and does not simulate retaking or transferring it.
+
 ## Interpreting estimates
 
 **The rank is simulated.** Both planned alliances and 110 hypothetical rivals form the starting comparison across eight warzones. The model estimates hourly production from city levels, capture times and Alliance Center growth. It assumes that captured cities are held until the end of day 49. A range for tied scores covers all tied positions.

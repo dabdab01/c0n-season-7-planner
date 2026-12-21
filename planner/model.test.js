@@ -5,6 +5,89 @@ const site = ref => [...P.nodes.values()].find(n => n.ref === ref);
 const stop = ref => ({id: site(ref).id, wait: 0});
 const me = state => P.forecast(state)[0];
 
+test('Abandoning the first stronghold preserves all captures and existing city income',()=>{
+  const s=P.defaults(),before=me(s);
+  const choice=P.abandon(s,site('K1').id);
+  assert.deepEqual(s,P.defaults());
+  assert.equal(choice.release.releasedAt,before.stops.at(-1).hour+1);
+  s.north[0]=choice.route;
+  const after=me(P.validate(JSON.parse(JSON.stringify(s))));
+  assert.deepEqual(after.stops.map(n=>[n.ref,n.parent,n.hour]),before.stops.map(n=>[n.ref,n.parent,n.hour]));
+  assert.equal(after.gold,before.gold);
+  assert.equal(P.count(s.north[0],'S'),5);
+  assert.equal(P.count(s.north[0],'C'),6);
+  assert.equal(P.count(s.north[1],'S'),6);
+  assert.equal(P.count(s.south[0],'S'),6);
+  assert.equal(P.issue(s.north,0,site('I1').id).code,'gap');
+  assert.equal(P.issue(s.north,0,site('I3').id),null);
+  assert.equal(P.abandon(s,site('K1').id),null);
+  assert.equal(P.abandon(s,site('L2').id),null);
+  assert.deepEqual(P.cancelAbandon(s,site('K1').id),P.defaults().north[0]);
+});
+
+test('At 8/8 the next capture can follow a release but still observes the daily limit',()=>{
+  const s=P.defaults();
+  s.north[0].push(stop('I1'),stop('I3'));
+  const target=site('I5').id;
+  assert.equal(P.issue(s.north,0,target).code,'full');
+  const choice=P.advance(s,target);
+  assert.equal(choice.release.ref,'K1');
+  assert.equal(choice.next.ref,'I5');
+  assert.equal(choice.route[choice.next.parent].id,site('I3').id);
+  assert.equal(choice.release.releasedAt,487);
+  assert.equal(choice.next.start,504);
+  assert.equal(choice.next.hour,510);
+  assert.equal(P.count(choice.route,'S'),8);
+  assert.equal(P.count(s.north[0],'S'),8);
+  s.north[0]=choice.route;
+  P.validate(s);
+  assert.equal(P.cancelAbandon(s,site('K1').id),null);
+  assert.equal(P.issue(s.north,0,site('I7').id).code,'full');
+  assert.ok(P.replacements(s,site('I7').id).every(x=>x.old.ref!=='K1'));
+  assert.equal(P.advance(s,site('A25').id),null);
+});
+
+test('Release does not refund a capture and later targets must touch retained tiles',()=>{
+  const s=P.defaults();
+  s.north[0]=['K1','K3'].map(stop);
+  assert.equal(P.abandon(s,site('K1').id,site('I1').id),null);
+  const next=P.abandon(s,site('K1').id,site('K5').id);
+  assert.equal(next.next.start,24);
+  assert.equal(next.next.dailyWait,11);
+  s.north[0]=next.route;
+  assert.equal(P.issue(s.north,0,site('K1').id).code,'abandoned');
+  assert.equal(P.issue(s.north,1,site('K1').id).code,'abandoned');
+  s.north[0].splice(1);
+  assert.equal(P.count(s.north[0],'S'),1);
+  assert.equal(P.issue(s.north,0,site('I1').id),null);
+});
+
+test('The planner keeps the only link to a target and can release twice in sequence',()=>{
+  const s=P.defaults();
+  s.north[0].push(stop('I5'),stop('I7'));
+  const choice=P.advance(s,site('I1').id);
+  assert.notEqual(choice.release.ref,'K1');
+  assert.equal(choice.next.parent,0);
+  s.team=1;
+  s.north[1]=P.abandon(s,site('O1').id).route;
+  s.north[1]=P.abandon(s,site('O3').id).route;
+  assert.equal(P.count(s.north[1],'S'),4);
+  const stops=P.forecast(P.validate(s))[1].stops;
+  assert.deepEqual(stops.at(-1).releases.map(x=>x.hour),[475,476]);
+  assert.equal(P.count(s.north[0],'S'),8);
+});
+
+test('Bad imports cannot release a city, a future or partner tile, or a stronghold twice',()=>{
+  for(const invalid of [[site('L2').id],[site('K5').id],[site('O1').id],['unknown'],[site('K1').id,site('K1').id],null,'K1']){
+    const s=P.defaults();
+    s.north[0][1].abandon=invalid;
+    assert.throws(()=>P.validate(s),/stronghold the alliance still holds/);
+  }
+  const s=P.defaults();
+  s.north[0].at(-1).wait=P.days*24;
+  assert.equal(P.abandon(s,site('K1').id),null);
+});
+
 test('Both routes match the saved two-alliance plans on the 313-site map', () => {
   assert.equal(P.nodes.size, 313);
   const s = P.validate(P.defaults());

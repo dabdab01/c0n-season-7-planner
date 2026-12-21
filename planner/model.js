@@ -36,8 +36,14 @@ const Planner = (function (geo,tr) {
     const dx=Math.abs(a.x-b.x), dy=Math.abs(a.y-b.y);
     return a.k!==b.k ? dx===1 && dy===1 : a.k==='S' && dx+dy===2;
   }
+  // Each abandon list runs AFTER its capture. Replaying a prefix therefore
+  // preserves the territory that was available when earlier stops were taken.
+  function held(route) {
+    const released=new Set(route.flatMap(stop=>stop.abandon||[]));
+    return route.filter(stop=>!released.has(stop.id));
+  }
   function count(route,k) {
-    return route.filter(stop=>nodes.get(stop.id).k===k).length;
+    return held(route).filter(stop=>nodes.get(stop.id).k===k).length;
   }
   function limitIssue(t,k) {
     const {held,plural}=limits[k], other=limits[k==='C'?'S':'C'];
@@ -49,13 +55,16 @@ const Planner = (function (geo,tr) {
     if (!n) return {code:'unknown',title:tr('unknown'),message:tr('missing')};
     if (!limits[n.k]) return {code:'landmark',title:tr('landmark'),message:tr('pickBuilding'),
       hint:tr(n.k==='T'?'templeHint':'landmarkHint')};
+    if (routes.some(r=>r.some(s=>s.abandon?.includes(id))))return {code:'abandoned',title:tr('released',n.ref),
+      message:tr('noRecapture'),hint:tr('protection')};
     if (routes[1-t].some(s=>s.id===id)) return {code:'partner',title:tr('reserved'),
       message:tr('claimed',teams[1-t],n.ref),hint:tr('partnerHint')};
     if (own.some(s=>s.id===id)) return {code:'duplicate',title:tr('repeated'),message:tr('duplicate',n.ref)};
-    if (!own.length && (n.k!=='S'||n.level!==1)) return {code:'start',title:tr('startTitle'),
+    const territory=held(own);
+    if (!territory.length && (n.k!=='S'||n.level!==1)) return {code:'start',title:tr('startTitle'),
       message:tr('startRule'),hint:tr('startFix')};
-    if (count(own,n.k)>=limits[n.k].held) return limitIssue(t,n.k);
-    if (own.length && !own.some(s=>touches(n,nodes.get(s.id)))) return {code:'gap',title:tr('gap'),
+    if (territory.filter(s=>nodes.get(s.id).k===n.k).length>=limits[n.k].held) return limitIssue(t,n.k);
+    if (territory.length && !territory.some(s=>touches(n,nodes.get(s.id)))) return {code:'gap',title:tr('gap'),
       message:tr('touching',teams[t]),hint:tr('gapHint',n.ref)};
     return null;
   }
@@ -64,8 +73,9 @@ const Planner = (function (geo,tr) {
   }
   function timing(route,pace) {
     const slots={C:[],S:[]};
+    const stops=[];
     let clock=0;
-    return route.map((stop,i) => {
+    route.forEach((stop,i) => {
       const n=nodes.get(stop.id), taken=slots[n.k];
       const opens=n.k==='C'?(unlock[n.level]-1)*24+12:0;
       // Cities count at war declaration. Strongholds count at capture.
@@ -77,9 +87,18 @@ const Planner = (function (geo,tr) {
       clock=start+pace;
       taken.push(n.k==='C'?start:clock);
       let parent=i-1;
-      while(parent>=0 && !touches(nodes.get(route[parent].id),n)) parent--;
-      return {...n,wait:stop.wait,hour:clock,parent,rate:n.k==='C'?n.level*100:0,opens,start,dailyWait};
+      while(parent>=0 && (stops[parent].releasedAt || !touches(stops[parent],n))) parent--;
+      const releases=[];
+      stops.push({...n,wait:stop.wait,hour:clock,parent,rate:n.k==='C'?n.level*100:0,opens,start,dailyWait,releases});
+      for(const id of stop.abandon||[]){
+        const index=stops.findIndex(s=>s.id===id);
+        // One hour to give up a stronghold. The capture still counts today.
+        clock+=1;
+        stops[index].releasedAt=clock;
+        releases.push({index,ref:stops[index].ref,hour:clock});
+      }
     });
+    return stops;
   }
   function level(dust) {
     let i=center.length;
@@ -193,15 +212,56 @@ const Planner = (function (geo,tr) {
     });
     return result.filter(item=>item.after.stops.at(-1).hour<days*24).sort((a,b)=>b.after.gold-a.after.gold);
   }
+  // Preview a release at the end of the current route. Never mutate the
+  // original state before the user explicitly applies the plan.
+  function abandon(s,id,nextId) {
+    const t=s.team, routes=s[s.active], own=routes[t];
+    if(nodes.get(id)?.k!=='S'||!held(own).some(stop=>stop.id===id))return null;
+    const route=own.slice(), tail=route.at(-1);
+    route[route.length-1]={...tail,abandon:[...(tail.abandon||[]),id]};
+    const pair=routes.slice();
+    pair[t]=route;
+    if(nextId!==undefined){
+      if(check(pair,t,nextId))return null;
+      route.push({id:nextId,wait:0});
+    }
+    const stops=timing(route,s.pace[t]);
+    const release=stops.find(n=>n.id===id);
+    if(release.releasedAt>=days*24||stops.at(-1).hour>=days*24)return null;
+    return {route,release,next:nextId===undefined?null:stops.at(-1)};
+  }
+  function advance(s,id) {
+    const t=s.team, routes=s[s.active];
+    if(nodes.get(id)?.k!=='S'||issue(routes,t,id)?.code!=='full')return null;
+    for(const stop of held(routes[t])){
+      const choice=abandon(s,stop.id,id);
+      if(choice)return choice;
+    }
+    return null;
+  }
+  function cancelAbandon(s,id){
+    const t=s.team, routes=s[s.active];
+    if(!routes[t].some(stop=>stop.abandon?.includes(id)))return null;
+    const route=routes[t].map(stop=>{
+      if(!stop.abandon?.includes(id))return stop;
+      const copy={...stop,abandon:stop.abandon.filter(x=>x!==id)};
+      if(!copy.abandon.length)delete copy.abandon;
+      return copy;
+    });
+    const pair=routes.slice();
+    pair[t]=route;
+    try{validate({...s,[s.active]:pair})}catch{return null}
+    return route;
+  }
   // A replacement keeps all other stops, their order and the slot's wait.
   // Replay the reservations in order so later branches cannot be stranded.
   function replacements(s,id) {
     const t=s.team, routes=s[s.active], node=nodes.get(id);
     if(issue(routes,t,id)?.code!=='full')return [];
-    const choices=[];
+    const choices=[], active=new Set(held(routes[t]).map(n=>n.id));
     routes[t].forEach((stop,index)=>{
       const old=nodes.get(stop.id);
-      if(old.k!==node.k)return;
+      if(old.k!==node.k||!active.has(stop.id))return;
       const next=routes.map((r,a)=>a===t?[]:r);
       for(const [i,existing] of routes[t].entries()){
         const candidate=i===index?{...existing,id}:existing;
@@ -235,12 +295,18 @@ const Planner = (function (geo,tr) {
             const where=[tr(dir+'Short'),teams[t],tr('stop',i+1),ref].filter(Boolean).join(' · ');
             throw Error(where+' · '+(reason||tr('invalidDelay',days*24)));
           }
+          if(stop.abandon!==undefined){
+            const eligible=new Set([...held(built[t]),stop].filter(s=>nodes.get(s.id).k==='S').map(s=>s.id));
+            if(!Array.isArray(stop.abandon)||stop.abandon.some(id=>!eligible.delete(id))){
+              throw Error(teams[t]+' · '+tr('stop',i+1)+' · '+tr('badRelease'));
+            }
+          }
           built[t].push(stop);
         }
       });
     }
     return s;
   }
-  return {teams,days,battles,center,profiles,nodes,limits,count,limitIssue,issue,replacements,preset,defaults,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
+  return {teams,days,battles,center,profiles,nodes,limits,count,held,abandon,advance,cancelAbandon,limitIssue,issue,replacements,preset,defaults,touches,check,timing,level,project,parseRivals,compare,forecast,options,validate};
 })(typeof module==='undefined'?geography:require('./geography.js'),typeof module==='undefined'?tr:require('./messages.js'));
 if(typeof module!=='undefined')module.exports=Planner;

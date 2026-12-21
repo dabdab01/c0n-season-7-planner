@@ -98,32 +98,34 @@ const Atlas = (() => {
   function paint(s,forecasts) {
     document.getElementById('atlas').setAttribute('aria-label',tr('mapAria'));
     let highlights='', paths='';
-    const routes=s[s.active];
+    const routes=s[s.active],held=Planner.held(routes[s.team]);
     tiles.forEach((tile,id)=>{
       const issue=Planner.issue(routes,s.team,id), enabled=!issue;
-      const mine=issue?.code==='duplicate', node=Planner.nodes.get(id);
-      const full=issue?.code==='full'&&routes[s.team].some(stop=>Planner.touches(node,Planner.nodes.get(stop.id)));
+      const dropped=issue?.code==='abandoned';
+      const mine=issue?.code==='duplicate'||(dropped&&routes[s.team].some(stop=>stop.id===id)), node=Planner.nodes.get(id);
+      const full=issue?.code==='full'&&held.some(stop=>Planner.touches(node,Planner.nodes.get(stop.id)));
       tile.setAttribute('class',enabled?'possible':mine?'owned':full?'at-limit':'');
       tile.setAttribute('tabindex',enabled||mine||full?'0':'-1');
-      tile.setAttribute('aria-label',label(node)+' · '+(mine?tr('editTile'):enabled?tr('addTile'):full?issue.title+' · '+tr('swaps'):issue.title));
+      tile.setAttribute('aria-label',label(node)+' · '+(mine?(dropped?issue.title+' · ':'')+tr('editTile'):enabled?tr('addTile'):full?issue.title+' · '+tr('swaps'):issue.title));
       if(enabled)highlights+=`<path d="${footprint(Planner.nodes.get(id))}" fill="#fff" opacity=".34" stroke="${tones[s.team]}" stroke-width="3" stroke-dasharray="5 4"/>`;
     });
     forecasts.forEach(({stops},t)=>{
       const color=tones[t];
       for (const n of stops) {
-        highlights+=`<path d="${footprint(n)}" stroke="${color}" stroke-width="2" fill="${soft[t]}"/>`;
+        if(!n.releasedAt)highlights+=`<path d="${footprint(n)}" stroke="${color}" stroke-width="2" fill="${soft[t]}"/>`;
         if(n.parent<0)continue;
         const [x,y]=pt(stops[n.parent]),[u,v]=pt(n);
         const len=Math.hypot(x-u,y-v), rot=Math.atan2(v-y,u-x)*180/Math.PI;
         paths+=`<g transform="translate(${x} ${y}) rotate(${rot})">
           <path d="M0 0H${len}" stroke="#fff7df" stroke-width="11"/>
-          <path d="M0 0H${len}" stroke="${color}" stroke-width="7"/>
+          <path d="M0 0H${len}" ${n.releasedAt||stops[n.parent].releasedAt?'stroke="#777b75" stroke-dasharray="5 4"':'stroke="'+color+'"'} stroke-width="7"/>
           <path d="M-3 -4 2 0 -3 4" fill="none" stroke="#fff" stroke-width="2.3" transform="translate(${len/2} 0)"/></g>`;
       }
       stops.forEach((n,i)=>{
         const [x,y]=pt(n);
         const stamp=n.k==='C'?'<rect x="-16" y="-16" width="32" height="32" rx="6"/>':'<circle r="16"/>';
-        paths+=`<g transform="translate(${x} ${y})"><g fill="${color}" stroke="#fff9e9" stroke-width="2.5">${stamp}</g><text y="5.3" fill="white" font-size="16">${i+1}</text></g>`;
+        const cross=n.releasedAt?'<g transform="translate(14 -12)"><circle r="9" fill="#fff9e9" stroke="#646861"/><path d="M-4 -4 4 4M4 -4-4 4" stroke="#515752" stroke-width="3"/></g>':'';
+        paths+=`<g transform="translate(${x} ${y})"><g fill="${n.releasedAt?'#686e68':color}" stroke="#fff9e9" stroke-width="2.5">${stamp}</g><text y="5.3" fill="white" font-size="16">${i+1}</text>${cross}</g>`;
       });
       if(stops.length) {
         const [x,y]=pt(stops[0]);

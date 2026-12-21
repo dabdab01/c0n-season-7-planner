@@ -118,9 +118,10 @@ function render(move=false){
     return `<span class="${full?'full':''}"><b>${used}/${limit.held}</b> ${limit.plural}${full?' '+tr('full'):''}</span>`;
   }).join('');
   $('stops').innerHTML=stops.length?stops.map((n,i)=>
-    `<button class="stop" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
+    `<button class="stop${n.releasedAt?' released':''}" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
       <span>L${n.level} ${n.name.toLowerCase()}<span class="sub">${n.ref} ${n.parent>=0?' · '+tr('from',stops[n.parent].ref):''}</span></span>
-      <span class="when">${n.hour>=P.days*24?tr('late'):clock(n.hour)}<span class="sub">${n.wait?tr('wait',n.wait)+' · ':''}${n.rate?tr('rate',n.rate):tr('mithril')}</span>${n.dailyWait?'<span class="sub wait">' + tr('limitWait',n.dailyWait) + '</span>':''}</span>${icon('next')}</button>`).join('')
+      <span class="when">${n.hour>=P.days*24?tr('late'):clock(n.hour)}<span class="sub">${n.releasedAt?tr('released',n.ref):(n.wait?tr('wait',n.wait)+' · ':'')+(n.rate?tr('rate',n.rate):tr('mithril'))}</span>${n.dailyWait?'<span class="sub wait">' + tr('limitWait',n.dailyWait) + '</span>':''}</span>${icon('next')}</button>
+      ${n.releases.map(r=>`<button class="stop releaseRow" data-step="${r.index}"><span class="badge">×</span><span>${tr('releasedWhen',r.ref,clock(r.hour))}</span>${icon('next')}</button>`).join('')}`).join('')
     :'<p class="empty">'+tr('empty')+'</p>';
   Atlas.paint(state,data);
   if(move)frame(false);
@@ -136,6 +137,9 @@ function gameRules(){
     <div class="rulesummary">${rows}</div>
     <h3>${tr('holdTitle')}</h3>
     <p>${tr('holdHelp',P.limits.C.held,P.limits.S.held)}</p>
+    <h3>${tr('abandonTitle')}</h3>
+    <p>${tr('abandonRules')} ${tr('protection')} ${tr('noRecapture')}</p>
+    <p>${tr('releaseKey')} <a href="https://www.lastwartutorial.com/season-7-the-ultimate-strategy-guide-for-season-7-growth-captures-and-war/" target="_blank" rel="noopener">${tr('seasonGuide')}</a></p>
     <h3>${tr('dailyTitle')}</h3>
     <p>${tr('dailyHelp')}</p>
     <h3>${tr('connectTitle')}</h3>
@@ -143,9 +147,27 @@ function gameRules(){
     <p>${tr('inGame')} <a href="https://www.lastwartutorial.com/season-7-return-to-the-golden-realm/" target="_blank" rel="noopener">${tr('seasonGuide')}</a></p>`);
 }
 $('rules').onclick=gameRules;
+function applyRoute(route,notice){
+  edit(s=>{s[s.active][s.team]=route});
+  dismiss();
+  $('stops').scrollTop=$('stops').scrollHeight;
+  msg(notice+' · '+tr('undoSwap'));
+}
+function advancePanel(choice){
+  if(!choice)return '';
+  const {release,next,route}=choice;
+  const from=P.nodes.get(route[next.parent].id);
+  return `<div class="release">
+    <b>${tr('continuePlan')}</b>
+    <p>${tr('nextAfter',release.ref,clock(release.releasedAt),next.ref,clock(next.hour),from.ref)}</p>
+    <p>${tr('abandonRules')}${next.dailyWait?' '+tr('limitWait',next.dailyWait):''}</p>
+    <button class="primary" id="advance">${tr('abandonAndTake',release.ref,next.ref)}</button>
+  </div>`;
+}
 function blocked(problem,node){
   const t=team(),me=data[t],full=problem.code==='full';
   const choices=full&&node?P.replacements(state,node.id):[];
+  const advance=full&&node?P.advance(state,node.id):null;
   const label=node?teams[t]+' · '+Atlas.label(node)+' · '+tr('notAdded'):teams[t]+' · '+tr('season');
   let recovery='';
   if(choices.length){
@@ -158,15 +180,16 @@ function blocked(problem,node){
           <span>${rank(after.rank)}<span class="sub">${change===0?tr('noChange'):(change>0?'+':'')+comma(change)+' '+tr('dust')}</span></span>
           <span class="add">${tr('swap')}</span></button>`;
       }).join('')}</div>`;
-  }else if(full){
+  }else if(full&&!advance){
     recovery=node?`<p>${tr('noSwap',node.ref)}</p>`:
       '<p>'+tr('chooseSwap')+'</p>';
   }
   show(problem.title,`<div class="rulebox" role="alert"><b>${label}</b>${problem.message}<p>${problem.hint||''}</p></div>
-    ${recovery}
+    ${advancePanel(advance)}${recovery}
     <footer><button id="rulelink">${tr('rules')}</button><button class="primary" id="backtomap">${tr('back')}</button></footer>`);
   $('rulelink').onclick=gameRules;
   $('backtomap').onclick=dismiss;
+  if(advance)$('advance').onclick=()=>applyRoute(advance.route,tr('abandonAndTake',advance.release.ref,advance.next.ref));
   if(choices.length)$('swaps').onclick=e=>{
     const b=e.target.closest('[data-swap]');
     if(!b)return;
@@ -189,7 +212,10 @@ function updateTip(id,e){
     const problem=P.issue(routes(),team(),id);
     let detail=problem?.message;
     if(problem?.code==='full')detail+=' '+tr('selectSwap');
-    if(index>=0)detail=tr('stop',index+1)+' · '+clock(data[team()].stops[index].hour)+' · '+tr('editHint');
+    if(index>=0){
+      const stop=data[team()].stops[index];
+      detail=(stop.releasedAt?tr('releasedWhen',stop.ref,clock(stop.releasedAt)):tr('stop',index+1)+' · '+clock(stop.hour))+' · '+tr('editHint');
+    }
     else if(!detail){
       const {result,increase}=preview(id);
       const last=result.stops.at(-1);
@@ -219,14 +245,34 @@ function selectTile(id){
 }
 function editStop(i) {
   const t=team(),stop=data[t].stops[i],remaining=own().length-i;
+  const pending=stop.k==='S'&&!stop.releasedAt?P.abandon(state,stop.id):null;
+  const cancel=stop.releasedAt?P.cancelAbandon(state,stop.id):null;
+  const panel=stop.releasedAt?`<div class="release">
+      <b>${tr('releasedWhen',stop.ref,clock(stop.releasedAt))}</b>
+      <p>${tr('protection')} ${tr('noRecapture')}</p>
+      ${cancel?`<button id="cancelRelease" class="minor">${tr('cancelRelease')}</button><p id="actionNote" hidden>${tr('stopDelayNote')}</p>`:`<p>${tr('releaseLocked')}</p>`}
+    </div>`:pending?`<div class="release">
+      <b>${tr('abandonTitle')} · ${P.count(own(),'S')}/${P.limits.S.held} → ${P.count(pending.route,'S')}/${P.limits.S.held}</b>
+      <p>${tr('releaseTime',own().length,clock(pending.release.releasedAt))} ${tr(P.held(pending.route).length?'keepStops':'lastLand')}</p>
+      <button id="abandon" class="minor">${tr('abandon',stop.ref)}</button><p id="actionNote" hidden>${tr('stopDelayNote')}</p>
+    </div>`:'';
   show(teams[t]+' · '+Atlas.label(stop),`<p>${tr('progress',i+1,own().length)} · ${clock(stop.hour)} ${tr('server')} · ${stop.rate?tr('heldRate',stop.rate):tr('fortHelp')}</p>
     ${stop.dailyWait?`<div class="rulebox"><b>${tr('limitWait',stop.dailyWait)}</b>${tr('daily'+stop.k,P.limits[stop.k].daily)} · ${tr('resetAt',clock(stop.start-stop.wait))}</div>`:''}
     ${stop.opens?'<p>'+tr('opens',stop.level,clock(stop.opens))+'</p>':''}
+    ${panel}
     <form id="stopform"><label>${tr('extra')}<input type="number" id="delay" min="0" max="1176" value="${stop.wait}" required></label>
     <p id="diff"></p>
     <footer><button class="minor danger" type="button" id="trim">${remaining===1?tr('remove'):tr('trim',remaining)}</button><button class="primary">${tr('delay')}</button></footer></form>`);
+  if(pending)$('abandon').onclick=()=>applyRoute(pending.route,tr('releasedWhen',stop.ref,clock(pending.release.releasedAt)));
+  if(cancel)$('cancelRelease').onclick=()=>applyRoute(cancel,tr('cancelRelease')+' · '+stop.ref);
   const apply=s=>s[s.active][t][i].wait=$('delay').valueAsNumber;
   $('delay').oninput=()=>{
+    const action=$('abandon')||$('cancelRelease');
+    if(action){
+      action.disabled=$('delay').valueAsNumber!==stop.wait;
+      action.title=action.disabled?tr('stopDelayNote'):'';
+      $('actionNote').hidden=!action.disabled;
+    }
     if(!$('delay').validity.valid)return;
     const copy=structuredClone(state);apply(copy);const pred=P.forecast(copy)[t];
     const late=pred.stops.filter(n=>n.hour>=P.days*24).length;
@@ -344,7 +390,7 @@ async function saveChart(){
   svg.insertAdjacentHTML('afterbegin','<rect x="-30" y="-100" width="1060" height="1190" fill="#f4e6cb"/>');
   svg.insertAdjacentHTML('beforeend',`<text x="500" y="-59" font-size="26" fill="#16342e">${tr('mapTitle',tr(state.active))}</text>
     ${data.map((f,t)=>`<text x="${t?750:250}" y="1048" font-size="19" fill="${Atlas.tones[t]}">${tr('mapTeam',teams[t],f.stops.length,comma(f.gold))}</text>`).join('')}
-    <text x="500" y="1075" font-size="14" fill="#4a554d">${tr('mapKey')}</text>`);
+    <text x="500" y="1075" font-size="14" fill="#4a554d">${tr(data.some(d=>d.stops.some(n=>n.releasedAt))?'releaseKey':'mapKey')}</text>`);
   const src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
   try{
     const image=new Image();image.src=src;await image.decode();

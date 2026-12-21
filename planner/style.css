@@ -128,6 +128,13 @@ h2{font-size:20px;font-weight:680;letter-spacing:-.65px}
 .stop span{display:block}
 .stop .badge{font-size:12px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff}
 .stop .square{border-radius:5px}
+.stop.released .badge,.releaseRow .badge{background:#686e68}
+.stop.released,.releaseRow{color:#626b65}
+.stop.releaseRow{grid-template-columns:27px 1fr 15px;font-size:12px;background:#f3f2eb;padding-block:8px}
+.releaseRow .badge{font-size:17px}
+.release{border:1px solid #ceded4;border-radius:9px;padding:14px;background:#f1f6ef;margin:14px 0 18px}
+.release button{background:var(--paper);white-space:normal}
+.release .primary{background:var(--accent)}
 .stop .sub{margin-top:2px}
 .stop .when{text-align:right;font-size:12px}
 .stop svg{width:14px;color:#89968d}
