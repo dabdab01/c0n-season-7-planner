@@ -133,7 +133,8 @@ const Atlas = (() => {
         // On the side edges put the badge away from the first diagonal,
         // leaving the next stronghold and the edge numbers visible.
         const dx=top||bottom?(x<60?25:x>940?-25:0):x<500?-4:4;
-        const dy=top?-35:bottom?35:(stops[1]?.y??stops[0].y)>stops[0].y?-40:40;
+        // At A13 the lower label would be on C0N's B14 approach.
+        const dy=top?-35:bottom?35:stops[0].ref==='A13'&&t===1?-40:(stops[1]?.y??stops[0].y)>stops[0].y?-40:40;
         const half=top||bottom?34:22;
         paths+=`<g transform="translate(${x+dx} ${y+dy})"><rect x="${-half}" y="-14" width="${half*2}" height="28" fill="${color}" rx="6" stroke="#fff9e9" stroke-width="2"/><text y="5.5" fill="#fff" font-size="${top||bottom?19:16}">${Planner.teams[t]}</text></g>`;
       }

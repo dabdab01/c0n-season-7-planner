@@ -20,7 +20,11 @@ h1 span{font-size:18px;font-weight:500;letter-spacing:-.4px;margin-left:5px}
 nav{position:absolute;left:50%;transform:translateX(-50%);background:#0b2220;border:1px solid #34504c;border-radius:10px;padding:4px;gap:2px}
 nav button{color:#bed1cc;font-size:13px;padding:10px 16px;border-radius:6px}
 nav button[aria-pressed=true]{color:white;background:#335550;box-shadow:0 1px 3px #001c1833}
-#archive::after{content:"";width:5px;height:5px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0}
+nav button[aria-haspopup]::after{content:"";width:5px;height:5px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0}
+#goldPlans:not([aria-pressed=true]){color:#f5d89e}
+.goldChoice{white-space:normal;line-height:1.4}
+.goldChoice .sub{font-variant-numeric:tabular-nums}
+.goldChoice:hover,.goldChoice:focus-visible{background:#f6f4ec}
 header button:not(:disabled):hover{color:white;background-color:#345651}
 .actions{gap:4px}
 .language{position:relative;color:#f4f6f0;margin-right:6px;display:flex;align-items:center}

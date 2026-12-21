@@ -2,7 +2,7 @@
   "format": "last-war-s7-plan",
   "version": 1,
   "name": "823 C0N + 9q6 - West opening",
-  "exportedAt": "2026-12-21T11:44:05Z",
+  "exportedAt": "2026-12-21T12:51:00Z",
   "snapshot": {
     "version": 1,
     "map": "season7",
@@ -108,8 +108,8 @@
           "color": "#D0205D",
           "sites": [
             {
-              "id": "20-48",
-              "note": "9q6 / West opening / 1 of 12 / L1 stronghold / A11",
+              "id": "24-48",
+              "note": "9q6 / West opening / 1 of 12 / L1 stronghold / A13",
               "parent": null
             },
             {
@@ -172,10 +172,10 @@
           "routes": [
             {
               "id": "west-9q6",
-              "from": "20-48",
+              "from": "24-48",
               "to": "22-26",
               "stops": [
-                "20-48",
+                "24-48",
                 "22-46",
                 "20-44",
                 "22-42",
@@ -191,7 +191,7 @@
               "label": "9q6 WEST",
               "labelPosition": {
                 "x": 530,
-                "y": 1006
+                "y": 1206
               }
             }
           ]

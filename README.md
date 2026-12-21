@@ -6,16 +6,29 @@ Plan captures for Warzone 823, compare cities and estimate Gold Dust through day
 
 | Plan | 9q6 upper lane | C0N lower lane |
 | --- | --- | --- |
-| [West opening](maps/c0n-9q6-west.s7-plan.json) | A11 → B12 → C11 → D12 | A15 → B14 → C15 → D14 |
+| [West opening](maps/c0n-9q6-west.s7-plan.json) | A13 → B12 → C11 → D12 | A15 → B14 → C15 → D14 |
 | [West backup](maps/c0n-9q6-west-backup.s7-plan.json) | A9 → B10 → C9 → D10 | A17 → B16 → C17 → D16 |
 
-The grid labels are planner references. Both routes reach separate level 6 cities, L12 for 9q6 and L14 for C0N. The **Archive** menu keeps previous north and south plans and saved edits.
+The grid labels are planner references. Both routes reach separate level 6 cities, L12 for 9q6 and L14 for C0N. Use **More** for the west backup, earlier north and south plans and saved edits.
 
 Ask a C0N or 9q6 officer for the shared login. Select the exit icon beside **Plan files** to sign out. Closing or refreshing the page ends the session. Your route edits stay in this browser.
 
 **Access scope.** The browser checks the shared login locally. It discourages casual visitors. The app source and opening routes are public. Keep sensitive information out of this repository.
 
 Use the globe on the sign-in page or in the planner header to choose **English**, **日本語**, **简体中文** or **繁體中文**. The browser remembers your selection. PNG maps use the selected language. Saved JSON plans work across all four languages.
+
+## Compare Gold Dust routes
+
+Open **Gold Dust**. C0N starts at A15. 9q6 starts at A13, takes B12 on day 3 and uses it to reach C11 on day 4. Leave A11 open.
+
+| Option | Strongholds per alliance | Final city income each | C0N day 49 | 9q6 day 49 |
+| --- | ---: | ---: | ---: | ---: |
+| Central lanes | 6 | 3,200/h | 4,438,200 | 4,432,560 |
+| With side cities, pending approval | 8 | 3,500/h | 4,755,720 | 4,750,440 |
+
+Stay central until 823 confirms J18 and L18 for C0N, J8 and L8 for 9q6 and their connecting strongholds. Decide before day 13. Neither route needs a stronghold release.
+
+**Capture order** marks the city to release before each new declaration. Check the release timer and hold the connecting territory throughout the battle. The simulation stops income from the old city when the declaration starts. The figures above assume six hours per stop, Center production from day 2 and no Conquest gains or losses. Delays, rival scores and war outcomes change the forecast. Each route keeps its own edits.
 
 ## Try a route
 
@@ -32,7 +45,7 @@ Open **Game rules** under **Capture order** to see the selected alliance’s lim
 
 ## Interpreting estimates
 
-**The rank is simulated.** Both planned alliances and 110 hypothetical rivals form the starting comparison across eight warzones. The model estimates hourly production from city levels, capture times and Alliance Center growth. It assumes that captured cities are held until the end of day 49. A range for tied scores covers all tied positions.
+**The rank is simulated.** Both planned alliances and 110 hypothetical rivals form the starting comparison across eight warzones. The model estimates hourly production from city levels, capture times and Alliance Center growth. Cities produce until release or the end of day 49. A range for tied scores covers all tied positions.
 
 For a comparison using your own data, choose **My rival readings**. Enter each rival's balance and expected daily change on one line, separated by a space. Set the completed server day. This ranks the two planned alliances against the entries you supply.
 

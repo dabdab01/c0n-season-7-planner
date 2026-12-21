@@ -9,7 +9,7 @@ const me = state => P.forecast(state)[0];
 test('West puts 9q6 above C0N through level 6, even with a different backup per alliance',()=>{
   const s=P.defaults();
   assert.equal(s.active,'west');
-  for(const [key,starts] of [['west',['A15','A11']],['westBackup',['A17','A9']]]){
+  for(const [key,starts] of [['west',['A15','A13']],['westBackup',['A17','A9']]]){
     for(const [team,route] of s[key].entries()){
       const path=P.timing(route,6);
       assert.equal(path[0].ref,starts[team]);
@@ -17,7 +17,7 @@ test('West puts 9q6 above C0N through level 6, even with a different backup per 
       path.forEach((n,i)=>{
         assert.equal(n.parent,i-1);
         assert.equal(n.x,i);
-        assert.ok(team?n.y<12:n.y>12);
+        assert.ok(team?(n.y<12 || (!i && n.ref==='A13')):n.y>12);
         assert.equal(n.k,i%2?'C':'S');
         assert.equal(n.level,Math.floor(i/2)+1);
       });
@@ -26,6 +26,81 @@ test('West puts 9q6 above C0N through level 6, even with a different backup per 
     const mixed={...s,west:[s[key][0],s[key==='west'?'westBackup':'west'][1]]};
     P.validate(mixed);
   }
+});
+
+test('Both Gold Dust routes use B12 to reach C11, avoid A11 and stay within both limits',()=>{
+  const s=P.validate(P.defaults());
+  for(const [active,forts,rate,gold] of [['central',6,3200,[4438200,4432560]],['sides',8,3500,[4755720,4750440]]]){
+    const pair=P.forecast({...s,active});
+    assert.deepEqual(pair[1].stops.slice(0,4).map(n=>n.ref),['A13','B12','C11','B10']);
+    assert.equal(pair[1].stops[2].parent,1);
+    assert.equal(pair[0].stops[0].ref,'A15');
+    const seen=new Set();
+    for(const [t,p] of pair.entries()){
+      const route=s[active][t],quota=new Map();
+      for(const [i,n] of p.stops.entries()){
+        assert.ok(!seen.has(n.ref) && n.ref!=='A11');
+        seen.add(n.ref);
+        assert.ok(t?n.y<=12:n.y>12);
+        const key=n.k+Math.floor((n.k==='C'?n.start:n.hour)/24);
+        quota.set(key,(quota.get(key)||0)+1);
+        assert.ok(quota.get(key)<=2);
+        for(const k of ['C','S'])assert.ok(P.count(route.slice(0,i+1),k)<=8);
+        if(n.swap){
+          assert.equal(p.stops[n.swap.index].releasedAt,n.start);
+          assert.equal(p.stops[n.swap.index].k,'C');
+          assert.ok(p.stops[n.swap.index].rate<n.rate);
+        }
+      }
+      assert.equal(P.count(route,'C'),8);
+      assert.equal(P.count(route,'S'),forts);
+      assert.equal(p.cities,rate);
+      assert.equal(p.gold,gold[t]);
+      assert.equal(p.stops.filter(n=>n.swap).length,active==='central'?3:5);
+    }
+    const forecast=P.forecast({...s,active,rivalBonus:20})[0];
+    assert.equal(forecast.rank.best,active==='central'?11:5);
+  }
+});
+
+test('Released cities stop earning at declaration. Trimming the swap restores the city.',()=>{
+  const s={...P.defaults(),active:'central'};
+  const forecast=me(s),route=s.central[0],i=route.findIndex(n=>n.drop);
+  const last=forecast.stops.at(-1);
+  const prior=forecast.stops[last.swap.index];
+  const through=P.project(forecast.stops,{centerDay:50});
+  assert.equal(through.gold,forecast.stops.reduce((total,n)=>total+n.rate*((n.releasedAt??49*24)-n.hour),0));
+  assert.equal(P.issue(s.central,0,prior.id).code,'abandoned');
+  const t=structuredClone(s);
+  t.central[0].pop();
+  assert.ok(P.held(t.central[0]).some(n=>n.id===prior.id));
+  assert.equal(me(P.validate(t)).cities,2800);
+  for(const id of [site('A15').id,site('L14').id,site('B10').id,'bad',null]){
+    const bad=structuredClone(s);
+    bad.central[0][i].drop=id;
+    assert.throws(()=>P.validate(bad),/Release a city/);
+  }
+  const bad=structuredClone(s);
+  delete bad.central[0][i].drop;
+  assert.throws(()=>P.validate(bad),/8\/8 cities/);
+  route.at(-1).wait=24;
+  assert.ok(me(P.validate(s)).gold<forecast.gold);
+  assert.deepEqual(P.loadPlan(JSON.parse(JSON.stringify(s))),s);
+});
+
+test('Migrate only untouched browser defaults from A11. Imports retain user routes.',()=>{
+  const original=P.defaults();
+  delete original.central;
+  delete original.sides;
+  original.west[1][0]=stop('A11');
+  assert.deepEqual(P.loadPlan(original),P.defaults());
+  const current=P.defaults();
+  current.central[0][0].wait=5;
+  const imported=P.loadPlan(original,current);
+  assert.deepEqual(imported.west,original.west);
+  assert.deepEqual(imported.central,current.central);
+  original.west[1][1].wait=7;
+  assert.deepEqual(P.loadPlan(original).west,original.west);
 });
 
 test('Existing browser saves open West once and legacy file imports preserve the edited West routes',()=>{

@@ -1,7 +1,8 @@
 /* All times are elapsed server hours since the start of 21 Dec 2026. */
 const Planner = (function (geo,tr) {
   const teams = ['C0N', '9q6'];
-  const plans = Object.keys(geo.sets);
+  const goldPlans = ['central','sides'];
+  const plans = [...Object.keys(geo.sets),...goldPlans];
   const days = 49;
   // Season 7 > Alliance City. Each alliance has two independent quotas.
   const limits = {
@@ -35,7 +36,16 @@ const Planner = (function (geo,tr) {
       get name(){return tr(k==='T'?'T'+level:k)}});
   }));
 
+  const ids=new Map([...nodes.values()].map(n=>[n.ref,n.id]));
   function preset(name) {
+    if(goldPlans.includes(name)){
+      const schedule=geo.goldOpening.concat(geo[name]);
+      return teams.map((_,t)=>schedule.filter(row=>row[t+2]).map(row=>{
+        const stop={id:ids.get(row[t+2]),wait:0,target:(row[0]-1)*24+row[1]};
+        if(row[t+4])stop.drop=ids.get(row[t+4]);
+        return stop;
+      }));
+    }
     return geo.sets[name].map(list => list.map(id=>({id,wait:0})));
   }
   function campaign(){
@@ -60,6 +70,17 @@ const Planner = (function (geo,tr) {
     if(saved && !Object.hasOwn(saved,'campaigns')){
       saved={...saved,campaigns:current?.campaigns??teams.map(campaign)};
     }
+    if(saved && goldPlans.every(dir=>!Object.hasOwn(saved,dir))){
+      saved={...saved,central:current?.central??preset('central'),sides:current?.sides??preset('sides')};
+      // Migrate the exact old default only in browser storage, never an
+      // explicitly imported route or a lane with custom edits.
+      const lane=saved.west?.[1], standard=preset('west')[1];
+      if(!current && Array.isArray(saved.west) && Array.isArray(lane) && lane.length===standard.length &&
+          lane.every((n,i)=>n?.id===(i?standard[i].id:ids.get('A11')) && n.wait===0 &&
+            !n.abandon && n.target===undefined && n.drop===undefined)){
+        saved.west=[saved.west[0],standard];
+      }
+    }
     return validate(saved);
   }
   // The plus-shaped strongholds touch their four city corners, and other
@@ -72,6 +93,7 @@ const Planner = (function (geo,tr) {
   // preserves the territory that was available when earlier stops were taken.
   function held(route) {
     const released=new Set(route.flatMap(stop=>stop.abandon||[]));
+    for(const stop of route)if(stop.drop)released.add(stop.drop);
     return route.filter(stop=>!released.has(stop.id));
   }
   function count(route,k) {
@@ -82,17 +104,23 @@ const Planner = (function (geo,tr) {
     return {code:'full',title:tr('title'+k),
       message:tr('capacity',teams[t],held,plural),hint:tr('separate',other.held,other.plural)};
   }
-  function issue(routes,t,id) {
+  function issue(routes,t,id,drop) {
     const n=nodes.get(id), own=routes[t];
     if (!n) return {code:'unknown',title:tr('unknown'),message:tr('missing')};
     if (!limits[n.k]) return {code:'landmark',title:tr('landmark'),message:tr('pickBuilding'),
       hint:tr(n.k==='T'?'templeHint':'landmarkHint')};
-    if (routes.some(r=>r.some(s=>s.abandon?.includes(id))))return {code:'abandoned',title:tr('released',n.ref),
+    if (routes.some(r=>r.some(s=>s.drop===id || s.abandon?.includes(id))))return {code:'abandoned',title:tr('released',n.ref),
       message:tr('noRecapture'),hint:tr('protection')};
     if (routes[1-t].some(s=>s.id===id)) return {code:'partner',title:tr('reserved'),
       message:tr('claimed',teams[1-t],n.ref),hint:tr('partnerHint')};
     if (own.some(s=>s.id===id)) return {code:'duplicate',title:tr('repeated'),message:tr('duplicate',n.ref)};
-    const territory=held(own);
+    let territory=held(own);
+    if(drop!==undefined){
+      if(n.k!=='C'||nodes.get(drop)?.k!=='C'||!territory.some(s=>s.id===drop)){
+        return {code:'drop',message:tr('badDrop')};
+      }
+      territory=territory.filter(s=>s.id!==drop);
+    }
     if (!territory.length && (n.k!=='S'||n.level!==1)) return {code:'start',title:tr('startTitle'),
       message:tr('startRule'),hint:tr('startFix')};
     if (territory.filter(s=>nodes.get(s.id).k===n.k).length>=limits[n.k].held) return limitIssue(t,n.k);
@@ -100,8 +128,8 @@ const Planner = (function (geo,tr) {
       message:tr('touching',teams[t]),hint:tr('gapHint',n.ref)};
     return null;
   }
-  function check(routes,t,id) {
-    return issue(routes,t,id)?.message || '';
+  function check(routes,t,id,drop) {
+    return issue(routes,t,id,drop)?.message || '';
   }
   function timing(route,pace) {
     const slots={C:[],S:[]};
@@ -113,15 +141,23 @@ const Planner = (function (geo,tr) {
       // Cities count at war declaration. Strongholds count at capture.
       const daily=limits[n.k].daily;
       const reset=taken.length>=daily ? (Math.floor(taken.at(-daily)/24)+1)*24 : 0;
-      const ready=Math.max(clock,opens);
+      const ready=Math.max(clock,opens,stop.target??0);
       const dailyWait=Math.max(0,reset-ready);
       const start=ready+dailyWait+stop.wait;
       clock=start+pace;
       taken.push(n.k==='C'?start:clock);
+      // A city replacement requires the old slot to be free at declaration.
+      // Its previous production and the original capture quota still count.
+      let swap;
+      if(stop.drop){
+        const index=stops.findIndex(s=>s.id===stop.drop);
+        stops[index].releasedAt=start;
+        swap={index,ref:stops[index].ref,hour:start};
+      }
       let parent=i-1;
       while(parent>=0 && (stops[parent].releasedAt || !touches(stops[parent],n))) parent--;
       const releases=[];
-      stops.push({...n,wait:stop.wait,hour:clock,parent,rate:n.k==='C'?n.level*100:0,opens,start,dailyWait,releases});
+      stops.push({...n,wait:stop.wait,hour:clock,parent,rate:n.k==='C'?n.level*100:0,opens,start,dailyWait,releases,swap});
       for(const id of stop.abandon||[]){
         const index=stops.findIndex(s=>s.id===id);
         // One hour to give up a stronghold. The capture still counts today.
@@ -164,10 +200,12 @@ const Planner = (function (geo,tr) {
   // replay income or a battle that is already included in that reading.
   function project(stops,{centerDay=2,net=0,day=0,actual=null,offset=0,rounds=[]}={}) {
     let gold=0, cities=0, pointer=0, lvl=0;
+    const exits=stops.filter(n=>n.rate && n.releasedAt!==undefined).map(n=>({hour:n.releasedAt,rate:-n.rate}));
+    const income=exits.length?stops.concat(exits).sort((a,b)=>a.hour-b.hour):stops;
     const daily=[0];
     const events=[];
     for (let h=0;h<days*24;h++) {
-      while (pointer<stops.length && stops[pointer].hour<=h) cities+=stops[pointer++].rate;
+      while (pointer<income.length && income[pointer].hour<=h) cities+=income[pointer++].rate;
       if(battleHours.has(h)){
         const i=battleHours.get(h);
         const included=actual!==null&&battles[i]<=day;
@@ -354,7 +392,7 @@ const Planner = (function (geo,tr) {
       const next=routes.map((r,a)=>a===t?[]:r);
       for(const [i,existing] of routes[t].entries()){
         const candidate=i===index?{...existing,id}:existing;
-        if(check(next,t,candidate.id))return;
+        if(check(next,t,candidate.id,candidate.drop))return;
         next[t].push(candidate);
       }
       const after=forecast({...s,[s.active]:next})[t];
@@ -379,8 +417,8 @@ const Planner = (function (geo,tr) {
       s[dir].forEach((route,t)=>{
         if(!Array.isArray(route)) throw Error(tr('invalidRoute'));
         for(const [i,stop] of route.entries()){
-          const reason=check(built,t,stop?.id);
-          if(reason||!bounded(stop.wait,0,days*24)){
+          const reason=check(built,t,stop?.id,stop?.drop);
+          if(reason||!bounded(stop.wait,0,days*24)||(stop.target!==undefined&&!bounded(stop.target,0,days*24))){
             const ref=nodes.get(stop?.id)?.ref;
             const where=[tr(dir+'Short'),teams[t],tr('stop',i+1),ref].filter(Boolean).join(' · ');
             throw Error(where+' · '+(reason||tr('invalidDelay',days*24)));

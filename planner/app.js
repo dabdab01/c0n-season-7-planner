@@ -28,6 +28,7 @@ const signed=n=>(n>0?'+':'')+comma(n);
 const tierText=r=>r.bands.length?r.bands.map(t=>bandText(t.start,t.end)).join(' / ')+(r.uncertain?' ?':''):'—';
 const tierLabel=r=>tr(r.meritOnly?'viaMerit':'rewardTier');
 const clock=h=>(Locale.current==='en'?'D'+(Math.floor(h/24)+1):tr('day',Math.floor(h/24)+1))+' · '+String(h%24).padStart(2,'0')+':00';
+const releaseText=n=>tr(n.k==='C'?'cityReleased':'releasedWhen',n.ref,clock(n.releasedAt));
 const clean=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 let state=P.defaults(), data, notice, canSave=true;
 try{const stored=localStorage.getItem(key);if(stored)state=P.loadPlan(JSON.parse(stored))}
@@ -101,10 +102,13 @@ function render(move=false){
   data=P.forecast(state);
   const t=team(), me=data[t], r=me.rank, stops=me.stops;
   document.documentElement.style.setProperty('--accent',Atlas.tones[t]);
-  for (const dir of ['west','westBackup'])$(dir).setAttribute('aria-pressed',state.active===dir);
-  const archived=['north','south'].includes(state.active);
+  $('west').setAttribute('aria-pressed',state.active==='west');
+  const goldPlan=['central','sides'].includes(state.active);
+  $('goldPlans').setAttribute('aria-pressed',goldPlan);
+  $('goldPlans').textContent=tr(goldPlan?state.active+'Short':'gold');
+  const archived=['westBackup','north','south'].includes(state.active);
   $('archive').setAttribute('aria-pressed',archived);
-  $('archive').textContent=tr(archived?state.active+'Short':'archive');
+  $('archive').textContent=tr(archived?state.active+'Short':'otherPlans');
   for(let i=0;i<2;i++)$('team'+i).setAttribute('aria-pressed',i===t);
   $('undo').disabled=!historyBack.length;$('redo').disabled=!future.length;$('clear').disabled=!stops.length;
   $('hint').textContent=tr(stops.length?'selectHint':'startHint');
@@ -128,7 +132,8 @@ function render(move=false){
     return `<span class="${full?'full':''}"><b>${used}/${limit.held}</b> ${limit.plural}${full?' '+tr('full'):''}</span>`;
   }).join('');
   $('stops').innerHTML=stops.length?stops.map((n,i)=>
-    `<button class="stop${n.releasedAt?' released':''}" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
+    `${n.swap?`<button class="stop releaseRow" data-step="${i}"><span class="badge">×</span><span>${tr('citySwap',n.swap.ref,n.ref,clock(n.start))}</span>${icon('next')}</button>`:''}
+    <button class="stop${n.releasedAt?' released':''}" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
       <span>L${n.level} ${n.name.toLowerCase()}<span class="sub">${n.ref} ${n.parent>=0?' · '+tr('from',stops[n.parent].ref):''}</span></span>
       <span class="when">${n.hour>=P.days*24?tr('late'):clock(n.hour)}<span class="sub">${n.releasedAt?tr('released',n.ref):(n.wait?tr('wait',n.wait)+' · ':'')+(n.rate?tr('rate',n.rate):tr('mithril'))}</span>${n.dailyWait?'<span class="sub wait">' + tr('limitWait',n.dailyWait) + '</span>':''}</span>${icon('next')}</button>
       ${n.releases.map(r=>`<button class="stop releaseRow" data-step="${r.index}"><span class="badge">×</span><span>${tr('releasedWhen',r.ref,clock(r.hour))}</span>${icon('next')}</button>`).join('')}`).join('')
@@ -224,7 +229,7 @@ function updateTip(id,e){
     if(problem?.code==='full')detail+=' '+tr('selectSwap');
     if(index>=0){
       const stop=data[team()].stops[index];
-      detail=(stop.releasedAt?tr('releasedWhen',stop.ref,clock(stop.releasedAt)):tr('stop',index+1)+' · '+clock(stop.hour))+' · '+tr('editHint');
+      detail=(stop.releasedAt?releaseText(stop):tr('stop',index+1)+' · '+clock(stop.hour))+' · '+tr('editHint');
     }
     else if(!detail){
       const {result,increase}=preview(id);
@@ -258,7 +263,7 @@ function editStop(i) {
   const pending=stop.k==='S'&&!stop.releasedAt?P.abandon(state,stop.id):null;
   const cancel=stop.releasedAt?P.cancelAbandon(state,stop.id):null;
   const panel=stop.releasedAt?`<div class="release">
-      <b>${tr('releasedWhen',stop.ref,clock(stop.releasedAt))}</b>
+      <b>${releaseText(stop)}</b>
       <p>${tr('protection')} ${tr('noRecapture')}</p>
       ${cancel?`<button id="cancelRelease" class="minor">${tr('cancelRelease')}</button><p id="actionNote" hidden>${tr('stopDelayNote')}</p>`:`<p>${tr('releaseLocked')}</p>`}
     </div>`:pending?`<div class="release">
@@ -269,6 +274,7 @@ function editStop(i) {
   show(teams[t]+' · '+Atlas.label(stop),`<p>${tr('progress',i+1,own().length)} · ${clock(stop.hour)} ${tr('server')} · ${stop.rate?tr('heldRate',stop.rate):tr('fortHelp')}</p>
     ${stop.dailyWait?`<div class="rulebox"><b>${tr('limitWait',stop.dailyWait)}</b>${tr('daily'+stop.k,P.limits[stop.k].daily)} · ${tr('resetAt',clock(stop.start-stop.wait))}</div>`:''}
     ${stop.opens?'<p>'+tr('opens',stop.level,clock(stop.opens))+'</p>':''}
+    ${stop.swap?'<div class="rulebox"><b>'+tr('citySwap',stop.swap.ref,stop.ref,clock(stop.start))+'</b>'+tr('swapTiming')+'</div>':''}
     ${panel}
     <form id="stopform"><label>${tr('extra')}<input type="number" id="delay" min="0" max="1176" value="${stop.wait}" required></label>
     <p id="diff"></p>
@@ -599,10 +605,21 @@ function switchPlan(active){
   choose({active},true);
   $('stops').scrollTop=0;
 }
-for(const dir of ['west','westBackup'])$(dir).onclick=()=>switchPlan(dir);
+$('west').onclick=()=>switchPlan('west');
+$('goldPlans').onclick=()=>{
+  const plans=['central','sides'];
+  show(tr('goldPlans'),`<p>${tr('goldStart')}</p>`+plans.map(active=>{
+    const pair=P.forecast({...state,active});
+    return `<button class="menu goldChoice" id="${active}">${icon('map')}<span>${tr(active)}
+      <span class="sub">${tr(active+'Hint')}</span>
+      ${pair.map((p,t)=>`<span class="sub"><b>${teams[t]}</b> · ${tr('rate',comma(p.cities))} · ${tr('day',P.days)} ${comma(p.gold)} · ${teamRank(p.rank)} ${rank(p.rank)}</span>`).join('')}
+    </span></button>`;
+  }).join('')+`<p>${tr('swapTiming')}</p>`);
+  for(const dir of plans)$(dir).onclick=()=>{dismiss();switchPlan(dir)};
+};
 $('archive').onclick=()=>{
-  const earlier=['north','south'];
-  show(tr('archive'),`<p>${tr('earlierPlans')}</p>`+earlier.map(dir=>
+  const earlier=['westBackup','north','south'];
+  show(tr('otherPlans'),`<p>${tr('earlierPlans')}</p>`+earlier.map(dir=>
     `<button class="menu" id="${dir}">${icon('map')}${tr(dir)}</button>`).join(''));
   for(const dir of earlier)$(dir).onclick=()=>{dismiss();switchPlan(dir)};
 };
