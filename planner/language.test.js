@@ -8,6 +8,20 @@ const tr=require('./messages.js');
 const P=require('./model.js');
 const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
 
+test('C0N uses yellow across presets and r3d keeps orange in reordered territory lists',()=>{
+  const atlas=vm.runInNewContext(read('atlas.js')+'\nAtlas',{Planner:P,tr});
+  assert.equal(atlas.fills[0],'#FFDD18');
+  assert.equal(atlas.fills[1],'#c03764');
+  for(const name of ['west','west-backup','north','south']){
+    const {alliances}=JSON.parse(read('../maps/c0n-9q6-'+name+'.s7-plan.json')).snapshot.plan;
+    assert.equal(alliances.find(a=>a.name==='C0N').color,atlas.fills[0]);
+  }
+  const orange=atlas.territoryPalette('r3d',0);
+  assert.equal(orange.fill,'#FF821B');
+  assert.equal(atlas.territoryPalette('R3D',4).fill,orange.fill);
+  assert.notEqual(atlas.territoryPalette('sfeo',2).fill,orange.fill);
+});
+
 test('Regional language detection respects script, preference order and fallback',()=>{
   for(const [tags,expected] of [
     [['ja-JP'],'ja'],[['id-ID','zh-SG'],'zh-Hans'],[['zh-CN'],'zh-Hans'],

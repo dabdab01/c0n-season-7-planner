@@ -84,7 +84,7 @@ function plot(result){
     `<path d="M${w*49} 2v88" stroke="#dde3dd" stroke-dasharray="3 3"/><text x="${w*49}" y="106" text-anchor="end" font-size="11" fill="#74837e">${tr('week',w)}</text>`).join('');
   $('plot').innerHTML=`<div class="sub"><span>${tr('growth')}</span><b>${tr('day',28)} &nbsp; ${short(daily[28])}</b></div>
     <svg viewBox="0 0 345 110" role="img" aria-label="${tr('chart',comma(daily[28]),comma(end))}" preserveAspectRatio="none">
-    <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".24"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".02"/></linearGradient></defs>
+    <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="var(--route)" stop-opacity=".44"/><stop offset="100%" stop-color="var(--route)" stop-opacity=".02"/></linearGradient></defs>
     <path d="M0 89H343M0 47H343M0 5H343" stroke="#e2e6de" stroke-width=".8"/>
     ${labels}<g class="curve"><polygon points="0,89 ${points} 343,89" fill="url(#shade)"/><polyline points="${points}" stroke="var(--accent)" stroke-width="2.7" stroke-linejoin="round" fill="none"/>
     <circle cx="196" cy="${y(daily[28])}" r="4" fill="var(--accent)" stroke="white" stroke-width="1.5"/>
@@ -122,9 +122,14 @@ function paintTerritoryTools(){
   alert.onclick=()=>markMode(blocked[0].tag);
   if(!marking)return;
   const index=groups.findIndex(a=>a.tag===marking),group=groups[index];
-  document.documentElement.style.setProperty('--mark',Atlas.territoryColor(index));
-  $('markTeams').innerHTML=groups.map((a,i)=>
-    `<button data-group="${i}" style="--inkTag:${Atlas.territoryColor(i)}" aria-pressed="${a===group}"><i></i>${a.tag} <small>${a.sites.length}</small></button>`).join('');
+  const palette=Atlas.territoryPalette(marking,index);
+  document.documentElement.style.setProperty('--mark',palette.tone);
+  document.documentElement.style.setProperty('--markFill',palette.fill);
+  document.documentElement.style.setProperty('--markInk',palette.ink);
+  $('markTeams').innerHTML=groups.map((a,i)=>{
+    const {fill,ink,tone}=Atlas.territoryPalette(a.tag,i);
+    return `<button data-group="${i}" style="--inkTag:${tone};--markFill:${fill};--markInk:${ink}" aria-pressed="${a===group}"><i></i>${a.tag} <small>${a.sites.length}</small></button>`;
+  }).join('');
   $('markHint').textContent=tr('tapMark',marking);
   $('markLabel').textContent=tr('addSites',marking);
   $('markSummary').textContent=tr('territoryCount',marking,group.sites.length);
@@ -204,6 +209,8 @@ function render(move=false){
   const t=team(), me=data[t], r=me.rank, stops=me.stops;
   paintTerritoryTools();
   document.documentElement.style.setProperty('--accent',Atlas.tones[t]);
+  document.documentElement.style.setProperty('--route',Atlas.fills[t]);
+  document.documentElement.style.setProperty('--routeInk',Atlas.inks[t]);
   $('west').setAttribute('aria-pressed',state.active==='west');
   const goldPlan=['central','sides'].includes(state.active);
   $('goldPlans').setAttribute('aria-pressed',goldPlan);
@@ -674,7 +681,7 @@ function pinKey(forecasts){
       const x=18+t*515+Math.floor(i/perColumn)*244,y=1104+24*(i%perColumn);
       const color=n.releasedAt?'#656058':Atlas.tones[t];
       const badge=n.k==='C'?'<rect x="-9" y="-9" width="18" height="18" rx="3"/>':'<circle r="10"/>';
-      markup+=`<g transform="translate(${x} ${y})" fill="${color}">${badge}<text y="4" font-size="${i>=99?9:12}" fill="white">${i+1}</text>
+      markup+=`<g transform="translate(${x} ${y})" fill="${color}"><g fill="${n.releasedAt?color:Atlas.fills[t]}" stroke="${color}">${badge}</g><text y="4" font-size="${i>=99?9:12}" fill="${n.releasedAt?'#fff':Atlas.inks[t]}">${i+1}</text>
         <text x="17" y="5" text-anchor="start" font-size="15">${n.ref}</text>
         <text x="62" y="5" text-anchor="start" font-size="15">${Atlas.coordinates(n)}${n.releasedAt?' ×':''}</text></g>`;
     });
@@ -766,7 +773,12 @@ $('archive').onclick=()=>{
     `<button class="menu" id="${dir}">${icon('map')}${tr(dir)}</button>`).join(''));
   for(const dir of earlier)$(dir).onclick=()=>{dismiss();switchPlan(dir)};
 };
-for(const t of [0,1])$('team'+t).onclick=()=>{choose({team:t});$('stops').scrollTop=0};
+for(const t of [0,1]){
+  const button=$('team'+t);
+  button.style.setProperty('--team',Atlas.fills[t]);
+  button.style.setProperty('--teamInk',Atlas.inks[t]);
+  button.onclick=()=>{choose({team:t});$('stops').scrollTop=0};
+}
 document.addEventListener('keydown',e=>{
   if($('modal').open)return;
   if(marking&&e.key==='Escape'){markMode(null);return}

@@ -1,7 +1,16 @@
 // A map layer for the planner. All geometry uses the same 25-column grid.
 const Atlas = (() => {
-  const tones=['#037b72','#c03764'], soft=['#7ac8b4','#ef9eb0'];
-  const territoryColor=i=>['#2255a2','#7440a0','#a74b0e','#395e26','#614734','#405573'][i]??('hsl('+Math.round(i*137.5%360)+',55%,34%)');
+  // Separate the map fill from text on light surfaces and text inside a pin.
+  const tones=['#765400','#c03764'], fills=['#FFDD18','#c03764'];
+  const inks=['#322600','#fff'], soft=['#fff28c','#ef9eb0'];
+  function territoryPalette(tag,i){
+    const name=tag.toLowerCase();
+    if(name==='r3d')return {fill:'#FF821B',ink:'#381900',tone:'#963800'};
+    const standard={neti:'#7440a0',sfeo:'#a74b0e',oth:'#395e26',ig3m:'#614734'};
+    const fill=Object.hasOwn(standard,name)?standard[name]:
+      ['#2255a2','#7440a0','#a74b0e','#395e26','#614734','#405573'][i]??('hsl('+Math.round(i*137.5%360)+',55%,34%)');
+    return {fill,ink:'#fff',tone:fill};
+  }
   const pt=n=>[n.x*40+20,n.y*40+20];
   const definitions = `
     <defs>
@@ -116,22 +125,22 @@ const Atlas = (() => {
       if(!marking&&enabled)highlights+=`<path d="${footprint(node)}" fill="#fff" opacity=".34" stroke="${tones[s.team]}" stroke-width="3" stroke-dasharray="5 4"/>`;
     });
     forecasts.forEach(({stops},t)=>{
-      const color=tones[t];
+      const color=fills[t],ink=inks[t],outline=t===0?tones[t]:'#fff9e9';
       for (const n of stops) {
-        if(!n.releasedAt)highlights+=`<path d="${footprint(n)}" stroke="${color}" stroke-width="2" fill="${soft[t]}"/>`;
+        if(!n.releasedAt)highlights+=`<path d="${footprint(n)}" stroke="${tones[t]}" stroke-width="2" fill="${soft[t]}"/>`;
         if(n.parent<0)continue;
         const [x,y]=pt(stops[n.parent]),[u,v]=pt(n);
         const len=Math.hypot(x-u,y-v), rot=Math.atan2(v-y,u-x)*180/Math.PI;
         paths+=`<g transform="translate(${x} ${y}) rotate(${rot})">
-          <path d="M0 0H${len}" stroke="#fff7df" stroke-width="11"/>
+          <path d="M0 0H${len}" stroke="${n.releasedAt||stops[n.parent].releasedAt?'#fff7df':outline}" stroke-width="11"/>
           <path d="M0 0H${len}" ${n.releasedAt||stops[n.parent].releasedAt?'stroke="#777b75" stroke-dasharray="5 4"':'stroke="'+color+'"'} stroke-width="7"/>
-          <path d="M-3 -4 2 0 -3 4" fill="none" stroke="#fff" stroke-width="2.3" transform="translate(${len/2} 0)"/></g>`;
+          <path d="M-3 -4 2 0 -3 4" fill="none" stroke="${n.releasedAt||stops[n.parent].releasedAt?'#fff':ink}" stroke-width="2.3" transform="translate(${len/2} 0)"/></g>`;
       }
       stops.forEach((n,i)=>{
         const [x,y]=pt(n);
         const stamp=n.k==='C'?'<rect x="-16" y="-16" width="32" height="32" rx="6"/>':'<circle r="16"/>';
         const cross=n.releasedAt?'<g transform="translate(14 -12)"><circle r="9" fill="#fff9e9" stroke="#646861"/><path d="M-4 -4 4 4M4 -4-4 4" stroke="#515752" stroke-width="3"/></g>':'';
-        paths+=`<g transform="translate(${x} ${y})"><g fill="${n.releasedAt?'#686e68':color}" stroke="#fff9e9" stroke-width="2.5">${stamp}</g><text y="5.3" fill="white" font-size="16">${i+1}</text>${cross}</g>`;
+        paths+=`<g transform="translate(${x} ${y})"><g fill="${n.releasedAt?'#686e68':color}" stroke="${n.releasedAt?'#fff9e9':outline}" stroke-width="2.5">${stamp}</g><text y="5.3" fill="${n.releasedAt?'#fff':ink}" font-size="16">${i+1}</text>${cross}</g>`;
       });
       if(stops.length) {
         const [x,y]=pt(stops[0]);
@@ -142,24 +151,24 @@ const Atlas = (() => {
         // At A13 the lower label would be on C0N's B14 approach.
         const dy=top?-35:bottom?35:stops[0].ref==='A13'&&t===1?-40:(stops[1]?.y??stops[0].y)>stops[0].y?-40:40;
         const half=top||bottom?34:22;
-        paths+=`<g transform="translate(${x+dx} ${y+dy})"><rect x="${-half}" y="-14" width="${half*2}" height="28" fill="${color}" rx="6" stroke="#fff9e9" stroke-width="2"/><text y="5.5" fill="#fff" font-size="${top||bottom?19:16}">${Planner.teams[t]}</text></g>`;
+        paths+=`<g transform="translate(${x+dx} ${y+dy})"><rect x="${-half}" y="-14" width="${half*2}" height="28" fill="${color}" rx="6" stroke="${outline}" stroke-width="2"/><text y="5.5" fill="${ink}" font-size="${top||bottom?19:16}">${Planner.teams[t]}</text></g>`;
       }
     });
     // Mark the footprint, then place the tag above the art. Preserve the
     // numbered route underneath a conflict so it remains visible in exports.
     s.territories.forEach(({tag,sites},i)=>{
-      const color=territoryColor(i);
+      const {fill:color,ink,tone}=territoryPalette(tag,i);
       for(const id of sites){
         const n=Planner.nodes.get(id),[x,y]=pt(n),overlap=planned.has(id);
         const width=[...tag].length>4?42:36;
-        highlights+=`<path d="${footprint(n)}" fill="${color}" fill-opacity=".38" stroke="${color}" stroke-width="3"/>`;
+        highlights+=`<path d="${footprint(n)}" fill="${color}" fill-opacity="${color===tone?'.38':'.65'}" stroke="${tone}" stroke-width="3"/>`;
         paths+=`<g data-territory="${tag}" transform="translate(${x} ${y+(overlap?(y>960?-21:21):0)})">
-          <rect x="${-width/2}" y="-10" width="${width}" height="20" rx="4" fill="${color}" stroke="${overlap?'#ffc259':'#fff9e9'}" stroke-width="2"/>
-          <text y="4.5" font-size="13" fill="white" textLength="${width-6}" lengthAdjust="spacingAndGlyphs">${tag}</text></g>`;
+          <rect x="${-width/2}" y="-10" width="${width}" height="20" rx="4" fill="${color}" stroke="${color!==tone?tone:overlap?'#ffc259':'#fff9e9'}" stroke-width="2"/>
+          <text y="4.5" font-size="13" fill="${ink}" textLength="${width-6}" lengthAdjust="spacingAndGlyphs">${tag}</text></g>`;
       }
     });
     document.getElementById('fills').innerHTML=highlights;
     document.getElementById('tracks').innerHTML=paths;
   }
-  return {initialize,paint,label,coordinates,pt,tiles,tones,territoryColor};
+  return {initialize,paint,label,coordinates,pt,tiles,tones,fills,inks,territoryPalette};
 })();

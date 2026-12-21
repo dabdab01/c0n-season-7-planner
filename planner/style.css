@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--ink:#162e2a;--muted:#66736f;--rule:#dfe4df;--accent:#037b72;--paper:#fffefa;--shade:#eef4ef;--gutter:clamp(18px,2vw,34px);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+:root{--ink:#162e2a;--muted:#66736f;--rule:#dfe4df;--accent:#765400;--paper:#fffefa;--shade:#eef4ef;--gutter:clamp(18px,2vw,34px);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
 body,h1,h2,h3,p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button,a{touch-action:manipulation}
@@ -43,9 +43,8 @@ main{height:calc(100vh - 76px);height:calc(100dvh - 76px);display:grid;grid-temp
 .teams{gap:3px;background:#efece2;border:1px solid #dcdacf;padding:3px;border-radius:9px}
 .teams button{padding:8px 15px;border-radius:6px;font-size:13px}
 .teams i{width:10px;height:10px;border-radius:50%;background:var(--team)}
-#team0{--team:#037b72}#team1{--team:#c03764}
-.teams button[aria-pressed=true]{background:var(--team);color:#fff}
-.teams [aria-pressed=true] i{background:#fff}
+.teams button[aria-pressed=true]{background:var(--team);color:var(--teamInk)}
+.teams [aria-pressed=true] i{background:var(--teamInk)}
 #hint{font-size:13px}
 #compare,#restore{margin-left:auto}
 #compare{font-size:13px;padding:9px 0;color:var(--accent)}
@@ -85,7 +84,7 @@ h2{font-size:20px;font-weight:680;letter-spacing:-.65px}
 .outline,.minor,.primary{font-size:12px;font-weight:600;padding:9px 12px;border:1px solid #d5dcd7;border-radius:7px}
 .outline:hover,.minor:hover,.icon:hover{background:#58635d0c}
 #metrics{margin:18px 0 10px}
-#partner{margin-top:12px;display:flex;color:#037b72;font-size:12px}
+#partner{margin-top:12px;display:flex;color:#765400;font-size:12px}
 #partner:hover{text-decoration:underline}
 .kicker{font-weight:650;font-size:11px;color:var(--muted);letter-spacing:1.15px;text-transform:uppercase}
 .rankline{display:flex;gap:24px;align-items:flex-start}
@@ -137,9 +136,9 @@ h2{font-size:20px;font-weight:680;letter-spacing:-.65px}
 #stops{overflow-y:auto;min-height:100px;margin:0 calc(-1 * var(--gutter));padding:0 var(--gutter) 18px;scrollbar-width:thin;scrollbar-color:#b5c1b7 transparent}
 .stop{width:100%;display:grid;grid-template-columns:27px 1fr auto 15px;gap:11px;align-items:center;padding:11px 0;border-top:1px solid #e5e6df;text-align:left;white-space:normal}
 .stop span{display:block}
-.stop .badge{font-size:12px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff}
+.stop .badge{font-size:12px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--route);color:var(--routeInk)}
 .stop .square{border-radius:5px}
-.stop.released .badge,.releaseRow .badge{background:#686e68}
+.stop.released .badge,.releaseRow .badge{background:#686e68;color:#fff}
 .stop.released,.releaseRow{color:#626b65}
 .stop.releaseRow{grid-template-columns:27px 1fr 15px;font-size:12px;background:#f3f2eb;padding-block:8px}
 .releaseRow .badge{font-size:17px}
@@ -289,11 +288,12 @@ dialog:has(#warForm){width:min(580px,95vw);scroll-padding:130px 0 80px}
 .marking #maptools{min-width:0}
 #markTeams{display:flex;flex-wrap:wrap;gap:5px;max-height:90px;overflow:auto;scrollbar-width:thin;min-width:0;padding:3px}
 #markTeams button{font-size:13px;border:1px solid #dad6c9;padding:9px;border-radius:6px;color:var(--inkTag);flex:none}
-#markTeams i{display:block;width:9px;height:9px;border-radius:2px;background:currentColor}
-#markTeams button[aria-pressed=true]{color:white;background:var(--inkTag);border-color:var(--inkTag)}
+#markTeams i{display:block;width:9px;height:9px;border-radius:2px;background:var(--markFill)}
+#markTeams button[aria-pressed=true]{color:var(--markInk);background:var(--markFill);border-color:var(--inkTag)}
+#markTeams button[aria-pressed=true] i{background:currentColor}
 #markTeams small{font-size:11px;font-weight:500}
 #newTag{flex:none;border:1px solid #b8c4c1}
-#markDone{margin-left:auto;font-size:13px;background:var(--mark);padding:10px 12px}
+#markDone{margin-left:auto;font-size:13px;padding:10px 12px}
 @media(max-width:600px){
   #markTools #markTeams button{padding:8px 6px;font-size:12px;gap:4px}
   #markTools #markTeams{flex:1;max-height:85px}
@@ -309,7 +309,7 @@ dialog:has(#warForm){width:min(580px,95vw);scroll-padding:130px 0 80px}
 #markForm label,#markSummary{font-size:14px;font-weight:650;color:var(--mark)}
 #markForm>div:first-of-type{display:flex;gap:7px;margin:7px 0}
 #markRefs{width:100%;min-width:0;border:1px solid #bfcac6;border-radius:7px;padding:8px 10px}
-#markForm button{background:var(--mark)}
+#markDone,#markForm button{background:var(--markFill);color:var(--markInk)}
 #markError{color:#9b3819;font-size:13px}
 #markError:not(:empty){margin-top:6px}
 #markSummary{margin:0}
