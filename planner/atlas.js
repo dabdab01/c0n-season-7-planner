@@ -55,7 +55,8 @@ const Atlas = (() => {
   }
   const defs=definitions+`<clipPath id="limits"><rect width="1000" height="1000" rx="5"/></clipPath>`;
   const ground=['','#f1dfbb','#ebd4a8','#e5c798','#dcb782','#d3a374','#be895d','#aa7848'];
-  function label(n){return [n.ref,n.name,n.level?'L'+n.level:''].join(' ').trim()}
+  function coordinates(n){return 'X:'+n.gameX+'  Y:'+n.gameY}
+  function label(n){return [n.ref,n.name,n.level?'L'+n.level:''].join(' ').trim()+' · '+coordinates(n)}
   function tile(n) {
     const [x,y]=pt(n);
     const ring=Math.floor(Math.min(n.x,n.y,24-n.x,24-n.y)/2)+1;
@@ -142,5 +143,5 @@ const Atlas = (() => {
     document.getElementById('fills').innerHTML=highlights;
     document.getElementById('tracks').innerHTML=paths;
   }
-  return {initialize,paint,label,pt,tiles,tones};
+  return {initialize,paint,label,coordinates,pt,tiles,tones};
 })();

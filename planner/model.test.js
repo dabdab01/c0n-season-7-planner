@@ -6,6 +6,27 @@ const stop = ref => ({id: site(ref).id, wait: 0});
 const northPlan = () => ({...P.defaults(),active:'north'});
 const me = state => P.forecast(state)[0];
 
+test('Game coordinates identify the target tile, independently of grid and capture order',()=>{
+  const pins=[...P.nodes.values()].filter(n=>n.k==='C'||n.k==='S');
+  assert.equal(pins.length,268);
+  assert.equal(new Set(pins.map(n=>n.gameX+','+n.gameY)).size,pins.length);
+  for(const n of pins){
+    for(const v of [n.gameX,n.gameY])assert.ok(Number.isInteger(v)&&v>=0&&v<1000);
+  }
+  for(const [ref,x,y] of [['A15',29,412],['A13',32,499],['B14',74,449],['B16',74,374],
+    ['B12',74,549],['C11',112,587],['A17',29,336],['K17',412,337],['J18',374,299],
+    ['L8',449,699],['L14',449,449],['L12',449,549],['Y13',967,499]]){
+    const n=site(ref);
+    assert.deepEqual([n.gameX,n.gameY],[x,y],ref);
+  }
+  const s={...P.defaults(),active:'sides'};
+  s.sides[0][0].wait=12;
+  const [c0n,partner]=P.forecast(P.loadPlan(JSON.parse(JSON.stringify(s))));
+  const first=c0n.stops.find(n=>n.swap);
+  assert.deepEqual([first.swap.ref,first.ref,first.gameX,first.gameY],['B16','J18',374,299]);
+  assert.deepEqual(partner.stops.slice(0,3).map(n=>[n.gameX,n.gameY]),[[32,499],[74,549],[112,587]]);
+});
+
 test('West puts 9q6 above C0N through level 6, even with a different backup per alliance',()=>{
   const s=P.defaults();
   assert.equal(s.active,'west');
@@ -227,6 +248,10 @@ test('All routes match the saved two-alliance plans on the 313-site map', () => 
     s[dir].forEach((route, t) => {
       const alliance=saved.find(a=>a.name===P.teams[t]);
       assert.deepEqual(route.map(x=>x.id), alliance.sites.map(x=>x.id));
+      if(dir.startsWith('west'))for(const {id,note} of alliance.sites){
+        const n=P.nodes.get(id);
+        assert.ok(note.endsWith(n.ref+' / X:'+n.gameX+' Y:'+n.gameY));
+      }
       assert.deepEqual(alliance.routes[0].stops,route.map(x=>x.id));
       assert.equal(route.length, 12);
     });

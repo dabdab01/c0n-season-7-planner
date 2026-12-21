@@ -32,7 +32,10 @@ const Planner = (function (geo,tr) {
   geo.rows.forEach((row,y) => row.split(' ').forEach((code,i) => {
     const x = i*2 + y%2, id = (y*2)+'-'+(48-x*2);
     const k = code[0], level = +code[1];
-    nodes.set(id,{id,x,y,k,level,ref:String.fromCharCode(65+x)+(y+1),
+    // Keep the diagram grid (x,y) separate from the in-game tile coordinates.
+    const ref=String.fromCharCode(65+x)+(y+1);
+    const [gameX,gameY]=geo.tileOverrides[ref]??[geo.tileAxis[x],geo.tileAxis[24-y]];
+    nodes.set(id,{id,x,y,k,level,ref,gameX,gameY,
       get name(){return tr(k==='T'?'T'+level:k)}});
   }));
 

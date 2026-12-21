@@ -1,5 +1,16 @@
 // Season VII public map, west to east. Source: https://wiki.lastwar.com/tools/s7-map/data.json?v=20261202-2
 const geography = {
+  // Tile positions on LW Spy's Season 7 map, matched to the official rows.
+  // https://lw-spy.com/tools/map-planner/  X increases east, Y north.
+  // Edge strongholds and several central buildings have individual offsets.
+  tileAxis: [29,74,112,149,187,224,262,299,337,374,412,449,499,549,587,624,662,699,737,774,812,849,887,924,969],
+  tileOverrides: {
+    A1:[33,965], E1:[186,969], G1:[261,969], I1:[336,969], M1:[499,967], U1:[811,969], Y1:[965,965],
+    A5:[29,811], Y5:[969,811], M11:[499,586],
+    A13:[32,499], M13:[499,497], O13:[586,499], Y13:[967,499],
+    A17:[29,336], Y17:[969,336], A19:[29,261], Y19:[969,261], A21:[29,186], Y21:[969,186],
+    A25:[33,33], E25:[186,29], G25:[261,29], I25:[336,29], M25:[499,32], U25:[811,29], Y25:[965,33]
+  },
   "rows": [
     "S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1 S1",
     "M1 T1 C1 C1 C1 C1 C1 C1 C1 C1 T1 X0",

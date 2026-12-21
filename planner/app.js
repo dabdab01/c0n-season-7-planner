@@ -134,7 +134,7 @@ function render(move=false){
   $('stops').innerHTML=stops.length?stops.map((n,i)=>
     `${n.swap?`<button class="stop releaseRow" data-step="${i}"><span class="badge">×</span><span>${tr('citySwap',n.swap.ref,n.ref,clock(n.start))}</span>${icon('next')}</button>`:''}
     <button class="stop${n.releasedAt?' released':''}" data-step="${i}"><span class="badge ${n.k==='C'?'square':''}">${i+1}</span>
-      <span>L${n.level} ${n.name.toLowerCase()}<span class="sub">${n.ref} ${n.parent>=0?' · '+tr('from',stops[n.parent].ref):''}</span></span>
+      <span>${n.ref} · L${n.level} ${n.name.toLowerCase()}<span class="sub pinXY">${Atlas.coordinates(n)}</span>${n.parent>=0?'<span class="sub">'+tr('from',stops[n.parent].ref)+'</span>':''}</span>
       <span class="when">${n.hour>=P.days*24?tr('late'):clock(n.hour)}<span class="sub">${n.releasedAt?tr('released',n.ref):(n.wait?tr('wait',n.wait)+' · ':'')+(n.rate?tr('rate',n.rate):tr('mithril'))}</span>${n.dailyWait?'<span class="sub wait">' + tr('limitWait',n.dailyWait) + '</span>':''}</span>${icon('next')}</button>
       ${n.releases.map(r=>`<button class="stop releaseRow" data-step="${r.index}"><span class="badge">×</span><span>${tr('releasedWhen',r.ref,clock(r.hour))}</span>${icon('next')}</button>`).join('')}`).join('')
     :'<p class="empty">'+tr('empty')+'</p>';
@@ -271,7 +271,11 @@ function editStop(i) {
       <p>${tr('releaseTime',own().length,clock(pending.release.releasedAt))} ${tr(P.held(pending.route).length?'keepStops':'lastLand')}</p>
       <button id="abandon" class="minor">${tr('abandon',stop.ref)}</button><p id="actionNote" hidden>${tr('stopDelayNote')}</p>
     </div>`:'';
-  show(teams[t]+' · '+Atlas.label(stop),`<p>${tr('progress',i+1,own().length)} · ${clock(stop.hour)} ${tr('server')} · ${stop.rate?tr('heldRate',stop.rate):tr('fortHelp')}</p>
+  show(teams[t]+' · '+stop.ref+' · L'+stop.level+' '+stop.name,`<div class="pinActions">
+      <b class="pinXY" id="pinText">#823 ${Atlas.coordinates(stop)}</b>
+      <button type="button" class="minor" id="copyXY">${tr('copyXY')}</button>
+    </div><p id="pinNotice" role="status">${tr('verifyXY')}</p>
+    <p>${tr('progress',i+1,own().length)} · ${clock(stop.hour)} ${tr('server')} · ${stop.rate?tr('heldRate',stop.rate):tr('fortHelp')}</p>
     ${stop.dailyWait?`<div class="rulebox"><b>${tr('limitWait',stop.dailyWait)}</b>${tr('daily'+stop.k,P.limits[stop.k].daily)} · ${tr('resetAt',clock(stop.start-stop.wait))}</div>`:''}
     ${stop.opens?'<p>'+tr('opens',stop.level,clock(stop.opens))+'</p>':''}
     ${stop.swap?'<div class="rulebox"><b>'+tr('citySwap',stop.swap.ref,stop.ref,clock(stop.start))+'</b>'+tr('swapTiming')+'</div>':''}
@@ -279,6 +283,16 @@ function editStop(i) {
     <form id="stopform"><label>${tr('extra')}<input type="number" id="delay" min="0" max="1176" value="${stop.wait}" required></label>
     <p id="diff"></p>
     <footer><button class="minor danger" type="button" id="trim">${remaining===1?tr('remove'):tr('trim',remaining)}</button><button class="primary">${tr('delay')}</button></footer></form>`);
+  const pin=$('pinText'),notice=$('pinNotice');
+  $('copyXY').onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(pin.textContent);
+      notice.textContent=tr('copiedXY')+' · '+tr('verifyXY');
+    }catch{
+      if(pin.isConnected)window.getSelection()?.selectAllChildren(pin);
+      notice.textContent=tr('selectXY');
+    }
+  };
   if(pending)$('abandon').onclick=()=>applyRoute(pending.route,tr('releasedWhen',stop.ref,clock(pending.release.releasedAt)));
   if(cancel)$('cancelRelease').onclick=()=>applyRoute(cancel,tr('cancelRelease')+' · '+stop.ref);
   const apply=s=>s[s.active][t][i].wait=$('delay').valueAsNumber;
@@ -541,20 +555,39 @@ function download(file,content) {
   const a=document.createElement('a');a.href=url;a.download=file;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
+// Keep coordinates legible on phone screenshots without obscuring the route.
+// The two columns in each lane follow the map's original stop numbers.
+function pinKey(forecasts){
+  const rows=Math.ceil(Math.max(...forecasts.map(f=>f.stops.length))/2);
+  let markup='';
+  forecasts.forEach((f,t)=>{
+    const perColumn=Math.ceil(f.stops.length/2);
+    f.stops.forEach((n,i)=>{
+      const x=18+t*515+Math.floor(i/perColumn)*244,y=1104+24*(i%perColumn);
+      const color=n.releasedAt?'#656058':Atlas.tones[t];
+      const badge=n.k==='C'?'<rect x="-9" y="-9" width="18" height="18" rx="3"/>':'<circle r="10"/>';
+      markup+=`<g transform="translate(${x} ${y})" fill="${color}">${badge}<text y="4" font-size="${i>=99?9:12}" fill="white">${i+1}</text>
+        <text x="17" y="5" text-anchor="start" font-size="15">${n.ref}</text>
+        <text x="62" y="5" text-anchor="start" font-size="15">${Atlas.coordinates(n)}${n.releasedAt?' ×':''}</text></g>`;
+    });
+  });
+  return {markup,height:1190+(rows?rows*24+12:0)};
+}
 async function saveChart(){
   // Render only the planner's own data layers, with a dated scenario label.
   const svg=$('atlas').cloneNode(true);
   svg.querySelector('#hits').remove();
-  svg.setAttribute('viewBox','-30 -100 1060 1190');
-  svg.setAttribute('width','2120');svg.setAttribute('height','2380');
-  svg.insertAdjacentHTML('afterbegin','<rect x="-30" y="-100" width="1060" height="1190" fill="#f4e6cb"/>');
+  const {markup,height}=pinKey(data);
+  svg.setAttribute('viewBox','-30 -100 1060 '+height);
+  svg.setAttribute('width','2120');svg.setAttribute('height',String(height*2));
+  svg.insertAdjacentHTML('afterbegin',`<rect x="-30" y="-100" width="1060" height="${height}" fill="#f4e6cb"/>`);
   svg.insertAdjacentHTML('beforeend',`<text x="500" y="-59" font-size="26" fill="#16342e">${tr('mapTitle',tr(state.active))}</text>
     ${data.map((f,t)=>`<text x="${t?750:250}" y="1048" font-size="19" fill="${Atlas.tones[t]}">${tr('mapTeam',teams[t],f.stops.length,comma(f.gold))}</text>`).join('')}
-    <text x="500" y="1075" font-size="14" fill="#4a554d">${tr(data.some(d=>d.stops.some(n=>n.releasedAt))?'releaseKey':'mapKey')}</text>`);
+    <text x="500" y="1075" font-size="14" fill="#4a554d">${tr(data.some(d=>d.stops.some(n=>n.releasedAt))?'releaseKey':'mapKey')}</text>${markup}`);
   const src=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
   try{
     const image=new Image();image.src=src;await image.decode();
-    const canvas=document.createElement('canvas');canvas.width=2120;canvas.height=2380;
+    const canvas=document.createElement('canvas');canvas.width=2120;canvas.height=height*2;
     canvas.getContext('2d').drawImage(image,0,0);
     const png=await new Promise(resolve=>canvas.toBlob(resolve));
     if(!png)throw Error();

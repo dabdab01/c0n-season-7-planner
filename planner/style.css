@@ -147,6 +147,10 @@ h2{font-size:20px;font-weight:680;letter-spacing:-.65px}
 .release button{background:var(--paper);white-space:normal}
 .release .primary{background:var(--accent)}
 .stop .sub{margin-top:2px}
+.pinXY{font-variant-numeric:tabular-nums;word-spacing:3px;color:#254744;user-select:all}
+.stop .pinXY{color:var(--accent);font-weight:600}
+.pinActions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:12px}
+#pinNotice{font-size:12px;margin-bottom:16px}
 .stop .when{text-align:right;font-size:12px}
 .stop svg{width:14px;color:#89968d}
 .stop:hover{background:#f5f5ee}

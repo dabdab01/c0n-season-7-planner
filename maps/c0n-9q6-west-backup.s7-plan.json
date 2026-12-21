@@ -15,62 +15,62 @@
           "sites": [
             {
               "id": "32-48",
-              "note": "C0N / West backup / 1 of 12 / L1 stronghold / A17",
+              "note": "C0N / West backup / 1 of 12 / L1 stronghold / A17 / X:29 Y:336",
               "parent": null
             },
             {
               "id": "30-46",
-              "note": "C0N / West backup / 2 of 12 / L1 city / B16",
+              "note": "C0N / West backup / 2 of 12 / L1 city / B16 / X:74 Y:374",
               "parent": null
             },
             {
               "id": "32-44",
-              "note": "C0N / West backup / 3 of 12 / L2 stronghold / C17",
+              "note": "C0N / West backup / 3 of 12 / L2 stronghold / C17 / X:112 Y:337",
               "parent": null
             },
             {
               "id": "30-42",
-              "note": "C0N / West backup / 4 of 12 / L2 city / D16",
+              "note": "C0N / West backup / 4 of 12 / L2 city / D16 / X:149 Y:374",
               "parent": null
             },
             {
               "id": "32-40",
-              "note": "C0N / West backup / 5 of 12 / L3 stronghold / E17",
+              "note": "C0N / West backup / 5 of 12 / L3 stronghold / E17 / X:187 Y:337",
               "parent": null
             },
             {
               "id": "30-38",
-              "note": "C0N / West backup / 6 of 12 / L3 city / F16",
+              "note": "C0N / West backup / 6 of 12 / L3 city / F16 / X:224 Y:374",
               "parent": null
             },
             {
               "id": "32-36",
-              "note": "C0N / West backup / 7 of 12 / L4 stronghold / G17",
+              "note": "C0N / West backup / 7 of 12 / L4 stronghold / G17 / X:262 Y:337",
               "parent": null
             },
             {
               "id": "30-34",
-              "note": "C0N / West backup / 8 of 12 / L4 city / H16",
+              "note": "C0N / West backup / 8 of 12 / L4 city / H16 / X:299 Y:374",
               "parent": null
             },
             {
               "id": "28-32",
-              "note": "C0N / West backup / 9 of 12 / L5 stronghold / I15",
+              "note": "C0N / West backup / 9 of 12 / L5 stronghold / I15 / X:337 Y:412",
               "parent": null
             },
             {
               "id": "26-30",
-              "note": "C0N / West backup / 10 of 12 / L5 city / J14",
+              "note": "C0N / West backup / 10 of 12 / L5 city / J14 / X:374 Y:449",
               "parent": null
             },
             {
               "id": "28-28",
-              "note": "C0N / West backup / 11 of 12 / L6 stronghold / K15",
+              "note": "C0N / West backup / 11 of 12 / L6 stronghold / K15 / X:412 Y:412",
               "parent": null
             },
             {
               "id": "26-26",
-              "note": "C0N / West backup / 12 of 12 / L6 city / L14",
+              "note": "C0N / West backup / 12 of 12 / L6 city / L14 / X:449 Y:449",
               "parent": null
             }
           ],
@@ -109,62 +109,62 @@
           "sites": [
             {
               "id": "16-48",
-              "note": "9q6 / West backup / 1 of 12 / L1 stronghold / A9",
+              "note": "9q6 / West backup / 1 of 12 / L1 stronghold / A9 / X:29 Y:662",
               "parent": null
             },
             {
               "id": "18-46",
-              "note": "9q6 / West backup / 2 of 12 / L1 city / B10",
+              "note": "9q6 / West backup / 2 of 12 / L1 city / B10 / X:74 Y:624",
               "parent": null
             },
             {
               "id": "16-44",
-              "note": "9q6 / West backup / 3 of 12 / L2 stronghold / C9",
+              "note": "9q6 / West backup / 3 of 12 / L2 stronghold / C9 / X:112 Y:662",
               "parent": null
             },
             {
               "id": "18-42",
-              "note": "9q6 / West backup / 4 of 12 / L2 city / D10",
+              "note": "9q6 / West backup / 4 of 12 / L2 city / D10 / X:149 Y:624",
               "parent": null
             },
             {
               "id": "16-40",
-              "note": "9q6 / West backup / 5 of 12 / L3 stronghold / E9",
+              "note": "9q6 / West backup / 5 of 12 / L3 stronghold / E9 / X:187 Y:662",
               "parent": null
             },
             {
               "id": "18-38",
-              "note": "9q6 / West backup / 6 of 12 / L3 city / F10",
+              "note": "9q6 / West backup / 6 of 12 / L3 city / F10 / X:224 Y:624",
               "parent": null
             },
             {
               "id": "16-36",
-              "note": "9q6 / West backup / 7 of 12 / L4 stronghold / G9",
+              "note": "9q6 / West backup / 7 of 12 / L4 stronghold / G9 / X:262 Y:662",
               "parent": null
             },
             {
               "id": "18-34",
-              "note": "9q6 / West backup / 8 of 12 / L4 city / H10",
+              "note": "9q6 / West backup / 8 of 12 / L4 city / H10 / X:299 Y:624",
               "parent": null
             },
             {
               "id": "20-32",
-              "note": "9q6 / West backup / 9 of 12 / L5 stronghold / I11",
+              "note": "9q6 / West backup / 9 of 12 / L5 stronghold / I11 / X:337 Y:587",
               "parent": null
             },
             {
               "id": "22-30",
-              "note": "9q6 / West backup / 10 of 12 / L5 city / J12",
+              "note": "9q6 / West backup / 10 of 12 / L5 city / J12 / X:374 Y:549",
               "parent": null
             },
             {
               "id": "20-28",
-              "note": "9q6 / West backup / 11 of 12 / L6 stronghold / K11",
+              "note": "9q6 / West backup / 11 of 12 / L6 stronghold / K11 / X:412 Y:587",
               "parent": null
             },
             {
               "id": "22-26",
-              "note": "9q6 / West backup / 12 of 12 / L6 city / L12",
+              "note": "9q6 / West backup / 12 of 12 / L6 city / L12 / X:449 Y:549",
               "parent": null
             }
           ],
